@@ -1,0 +1,8 @@
+.site-cursor-enabled, .site-cursor-enabled * { cursor: none !important; }
+.site-cursor-dot, .site-cursor-ring { position: fixed; top: 0; left: 0; z-index: 10000; opacity: 0; pointer-events: none; will-change: transform; transition: opacity .25s ease; }
+.site-cursor-dot { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #fff; }
+.site-cursor-ring { width: 64px; height: 64px; margin: -32px 0 0 -32px; }
+.site-cursor-ring i { display: block; width: 100%; height: 100%; box-sizing: border-box; border: 1px dashed rgba(255,255,255,.55); border-radius: 50%; animation: site-cursor-spin 14s linear infinite; transition: transform .25s, border-color .25s; }
+.site-cursor-ring.down i { border-color: rgba(255,255,255,.9); transform: scale(.7); }
+@keyframes site-cursor-spin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .site-cursor-ring i { animation: none; } }
