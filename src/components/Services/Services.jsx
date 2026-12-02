@@ -258,8 +258,15 @@ export default function Services() {
     reducedMotionRef.current = media.matches;
     refreshInk();
     window.addEventListener('resize', refreshInk);
-    media.addEventListener('change', (event) => { reducedMotionRef.current = event.matches; });
-    return () => window.removeEventListener('resize', refreshInk);
+      const updateMotion = (event) => { reducedMotionRef.current = event.matches; };
+      media.addEventListener('change', updateMotion);
+      const observer = new MutationObserver(refreshInk);
+      observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-resolved-theme', 'data-palette'] });
+      return () => {
+        window.removeEventListener('resize', refreshInk);
+        media.removeEventListener('change', updateMotion);
+        observer.disconnect();
+      };
   }, []);
 
   useEffect(() => {
@@ -410,11 +417,11 @@ export default function Services() {
 
   return <section ref={sectionRef} className={`services-section services-section--${phase}`} aria-labelledby="services-title" tabIndex="-1" onKeyDown={handleKeyDown} onWheel={handleWheel}>
     <div className="services-copy">
-      <p className="services-label">(02) What we do</p>
-      <div className="services-live" aria-live="polite"><div key={copyIndex} className="services-copy-enter"><h2 id="services-title">{services[copyIndex].title}</h2><p>{services[copyIndex].description}</p></div></div>
+      <p className="services-label reveal-text reveal-text--muted">(02) What we do</p>
+      <div className="services-live" aria-live="polite"><div key={copyIndex} className="services-copy-enter"><h2 id="services-title" className="reveal-text">{services[copyIndex].title}</h2><p className="reveal-text reveal-text--muted">{services[copyIndex].description}</p></div></div>
       <div className="services-tabs-footer">
         <div className="services-tabs" role="tablist" aria-label="Services">
-          {services.map((service, index) => <button key={service.id} type="button" role="tab" aria-selected={index === active} onClick={() => transitionTo(index)} disabled={animatingRef.current}><span className="services-tab-line"><i key={`${active}-${index}`} /></span><span className="services-tab-number">{service.number}</span><span>{service.shortName}</span></button>)}
+          {services.map((service, index) => <button key={service.id} type="button" role="tab" aria-selected={index === active} onClick={() => transitionTo(index)} disabled={animatingRef.current}><span className="services-tab-line"><i key={`${active}-${index}`} /></span><span className="services-tab-number reveal-text reveal-text--muted">{service.number}</span><span className="reveal-text">{service.shortName}</span></button>)}
         </div>
         <div className="services-navigation" aria-label="Service navigation">
           <button type="button" aria-label="Previous service" onClick={() => goRelative(-1)} disabled={phase !== 'idle'}>←</button>

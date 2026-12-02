@@ -4,6 +4,18 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Awwrbit</title>
+    <script>
+      (() => {
+        let saved;
+        try { saved = localStorage.getItem('theme'); } catch {}
+        const explicit = saved === 'light' || saved === 'dark';
+        const root = document.documentElement;
+        root.dataset.themeSource = explicit ? 'explicit' : 'system';
+        root.dataset.theme = explicit ? saved : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        root.dataset.resolvedTheme = root.dataset.theme;
+      })();
+    </script>
+    <link rel="stylesheet" href="/src/styles.css" />
   </head>
   <body>
     <div id="root"></div>

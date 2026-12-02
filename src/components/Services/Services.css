@@ -23,7 +23,7 @@
   .services-section { --bg: #0d0d10; --ink: #f2f0ec; --muted: #a5a19b; }
 }
 
-[data-theme="light"] .services-section { --bg: #eceae6; --ink: #111; --muted: #696763; }
+[data-resolved-theme="light"] .services-section { --bg: inherit; --ink: inherit; --muted: inherit; }
 [data-theme="dark"] .services-section { --bg: #0d0d10; --ink: #f2f0ec; --muted: #a5a19b; }
 
 .services-copy { display: flex; flex-direction: column; align-self: stretch; min-width: 0; padding: clamp(1rem, 3vw, 2rem) 0; }

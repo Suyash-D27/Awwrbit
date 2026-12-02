@@ -8,6 +8,7 @@ export default function Hero() {
   const canvasRef = useRef(null);
   const bgRef = useRef(null);
   const hintRef = useRef(null);
+  const lightHintRef = useRef(null);
 
   useEffect(() => {
     const animationFrame = { current: 0 };
@@ -404,6 +405,7 @@ function frame(now) {
   }
 
   hint.style.opacity = Math.max(0, 0.7 - p * 8);
+  lightHintRef.current.style.opacity = Math.max(0, 0.85 - p * 10);
   drawBackground(now, dt, p);
   renderer.render(scene, camera);
   animationFrame.current = requestAnimationFrame(frame);
@@ -429,6 +431,7 @@ animationFrame.current = requestAnimationFrame(frame);
         <canvas id="c" ref={canvasRef} className="hero-canvas" />
         <div id="hint" ref={hintRef} className="hero-hint">Scroll</div>
       </div>
+      <div ref={lightHintRef} className="hero-hint hero-hint--light reveal-text" aria-hidden="true">Scroll</div>
     </div>
   );
 }
