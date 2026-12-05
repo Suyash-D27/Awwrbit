@@ -109,6 +109,7 @@ const illustrations = { browser: BrowserIllustration, redesign: RedesignIllustra
 services.forEach((service) => { service.Illustration = illustrations[service.illustration]; });
 
 function easeOutCubic(value) { return 1 - (1 - value) ** 3; }
+function clamp(value, min, max) { return Math.max(min, Math.min(max, value)); }
 
 function elementPoints(element, step = 3) {
   const tag = element.tagName.toLowerCase();
@@ -159,30 +160,16 @@ export default function Services({ introComplete = false }) {
   const [phase, setPhase] = useState('idle');
   const [ink, setInk] = useState('#111');
   const sectionRef = useRef(null);
+  const scrollFrameRef = useRef(0);
   const stageRef = useRef(null);
   const illustrationRefs = useRef([]);
   const hoverCanvasRef = useRef(null);
-  const timerRef = useRef(null);
   const activeRef = useRef(0);
-  const animatingRef = useRef(false);
   const touchStartRef = useRef(null);
-  const wheelLockRef = useRef(false);
   const particleSets = useRef([]);
   const reducedMotionRef = useRef(false);
-  const introCompleteRef = useRef(introComplete);
 
   useEffect(() => { activeRef.current = active; }, [active]);
-  useEffect(() => {
-    introCompleteRef.current = introComplete;
-    if (!introComplete && (activeRef.current !== 0 || animatingRef.current)) {
-      clearTimeout(timerRef.current);
-      animatingRef.current = false;
-      activeRef.current = 0;
-      setActive(0);
-      setCopyIndex(0);
-      setPhase('idle');
-    }
-  }, [introComplete]);
 
   // Keep this local interaction separate from the service-transition canvas.
   useEffect(() => {
@@ -324,14 +311,14 @@ export default function Services({ introComplete = false }) {
         firstIllus.style.opacity = fadeIn.toFixed(4);
         return;
       }
-      const handoff = Math.max(
+      const handoff = easeOutCubic(Math.max(
         0,
         Math.min(
           1,
           (smoothed - INTRO_PHASES.HANDOFF_START) /
             (INTRO_PHASES.HANDOFF_END - INTRO_PHASES.HANDOFF_START)
         )
-      );
+      ));
       firstIllus.style.opacity = handoff.toFixed(4);
     };
 
@@ -342,93 +329,79 @@ export default function Services({ introComplete = false }) {
     return unsub;
   }, [phase, active]);
 
-  const transitionTo = useCallback((nextIndex) => {
-    if (!introCompleteRef.current) return;
-    const currentIndex = activeRef.current;
-    if (animatingRef.current || nextIndex === currentIndex) return;
-    const outgoing = particleSets.current[currentIndex];
-    const incoming = particleSets.current[nextIndex];
-    if (!outgoing || !incoming || outgoing.length === 0 || incoming.length === 0) return;
-
-    animatingRef.current = true;
-    // Reveal the incoming copy immediately; the illustration keeps its own timing.
-    setCopyIndex(nextIndex);
-    clearTimeout(timerRef.current);
-    if (reducedMotionRef.current) {
-      setPhase('scatter');
-      timerRef.current = setTimeout(() => {
-        activeRef.current = nextIndex;
-        setActive(nextIndex);
-        setPhase('idle');
-        animatingRef.current = false;
-      }, 180);
-      return;
-    }
-    if (!particleEngine.transitionIllustrations(currentIndex, nextIndex)) return;
-    setPhase('scatter');
-    timerRef.current = setTimeout(() => {
-      activeRef.current = nextIndex;
-      setActive(nextIndex);
-      setPhase('form');
-      timerRef.current = setTimeout(() => {
-        setPhase('idle');
-        animatingRef.current = false;
-      }, 800);
-    }, 600);
+  const scrollToService = useCallback((index) => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const sectionTop = section.getBoundingClientRect().top + window.scrollY;
+    const stride = section.offsetHeight / (services.length + 1);
+    window.scrollTo({
+      top: sectionTop + clamp(index, 0, services.length - 1) * stride,
+      behavior: reducedMotionRef.current ? 'auto' : 'smooth',
+    });
   }, []);
 
-  useEffect(() => () => { clearTimeout(timerRef.current); }, []);
-
-  const goRelative = (direction) => transitionTo((activeRef.current + direction + services.length) % services.length);
+  const goRelative = (direction) => scrollToService(
+    clamp(activeRef.current + direction, 0, services.length - 1)
+  );
   const goByScroll = (direction) => {
     const nextIndex = activeRef.current + direction;
     if (nextIndex < 0 || nextIndex >= services.length) return;
-    transitionTo(nextIndex);
+    scrollToService(nextIndex);
   };
   const handleKeyDown = (event) => {
     if (event.key === 'ArrowRight' || event.key === 'ArrowDown') { event.preventDefault(); goRelative(1); }
     if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') { event.preventDefault(); goRelative(-1); }
   };
   useEffect(() => {
-    const section = sectionRef.current;
-    let unlockTimer;
-    const handleWheel = (event) => {
-      if (!introCompleteRef.current) return;
-      if (Math.abs(event.deltaY) < 20) return;
-      const direction = event.deltaY > 0 ? 1 : -1;
-      const nextIndex = activeRef.current + direction;
-      if (nextIndex < 0 || nextIndex >= services.length) return;
-      event.preventDefault();
-      if (wheelLockRef.current || animatingRef.current) return;
-      wheelLockRef.current = true;
-      transitionTo(nextIndex);
-      unlockTimer = window.setTimeout(() => { wheelLockRef.current = false; }, 1500);
+    const updateActiveService = () => {
+      cancelAnimationFrame(scrollFrameRef.current);
+      scrollFrameRef.current = requestAnimationFrame(() => {
+        const section = sectionRef.current;
+        if (!section) return;
+        const sectionTop = section.getBoundingClientRect().top + window.scrollY;
+        const offset = Math.max(0, window.scrollY - sectionTop);
+        const stride = section.offsetHeight / (services.length + 1);
+        const nextIndex = clamp(
+          Math.floor(offset / Math.max(1, stride)),
+          0,
+          services.length - 1
+        );
+        if (nextIndex === activeRef.current) return;
+        activeRef.current = nextIndex;
+        setActive(nextIndex);
+        setCopyIndex(nextIndex);
+        setPhase('idle');
+      });
     };
-    section.addEventListener('wheel', handleWheel, { passive: false });
+    updateActiveService();
+    window.addEventListener('scroll', updateActiveService, { passive: true });
+    window.addEventListener('resize', updateActiveService);
     return () => {
-      section.removeEventListener('wheel', handleWheel);
-      window.clearTimeout(unlockTimer);
-      wheelLockRef.current = false;
+      cancelAnimationFrame(scrollFrameRef.current);
+      window.removeEventListener('scroll', updateActiveService);
+      window.removeEventListener('resize', updateActiveService);
     };
-  }, [transitionTo]);
+  }, []);
 
   return <section ref={sectionRef} className={`services-section services-section--${phase} ${introComplete ? '' : 'services-section--paused'}`} aria-labelledby="services-heading" tabIndex="-1" onKeyDown={handleKeyDown}>
-    <div className="services-copy">
-      <h2 id="services-heading" className="services-heading reveal-text">What we do</h2>
-      <div className="services-live" aria-live="polite"><div key={copyIndex} className="services-copy-enter"><h3 id="services-title" className="reveal-text">{services[copyIndex].title}</h3><p className="reveal-text reveal-text--muted">{services[copyIndex].description}</p></div></div>
-      <div className="services-tabs-footer">
-        <div className="services-tabs" role="tablist" aria-label="Services">
-          {services.map((service, index) => <button key={service.id} type="button" role="tab" aria-selected={index === active} onClick={() => transitionTo(index)} disabled={!introComplete || animatingRef.current}><span className="services-tab-line"><i key={`${active}-${index}`} /></span><span className="services-tab-number reveal-text reveal-text--muted">{service.number}</span><span className="reveal-text">{service.shortName}</span></button>)}
-        </div>
-        <div className="services-navigation" aria-label="Service navigation">
-          <button type="button" aria-label="Previous service" onClick={() => goRelative(-1)} disabled={!introComplete || phase !== 'idle'}>←</button>
-          <button type="button" aria-label="Next service" onClick={() => goRelative(1)} disabled={!introComplete || phase !== 'idle'}>→</button>
+    <div className="services-sticky">
+      <div className="services-copy">
+        <h2 id="services-heading" className="services-heading reveal-text">What we do</h2>
+        <div className="services-live" aria-live="polite"><div key={copyIndex} className="services-copy-enter"><h3 id="services-title" className="reveal-text">{services[copyIndex].title}</h3><p className="reveal-text reveal-text--muted">{services[copyIndex].description}</p></div></div>
+        <div className="services-tabs-footer">
+          <div className="services-tabs" role="tablist" aria-label="Services">
+            {services.map((service, index) => <button key={service.id} type="button" role="tab" aria-selected={index === active} onClick={() => scrollToService(index)}><span className="services-tab-line"><i key={`${active}-${index}`} /></span><span className="services-tab-number reveal-text reveal-text--muted">{service.number}</span><span className="reveal-text">{service.shortName}</span></button>)}
+          </div>
+          <div className="services-navigation" aria-label="Service navigation">
+            <button type="button" aria-label="Previous service" onClick={() => goRelative(-1)} disabled={active === 0}>←</button>
+            <button type="button" aria-label="Next service" onClick={() => goRelative(1)} disabled={active === services.length - 1}>→</button>
+          </div>
         </div>
       </div>
-    </div>
-    <div ref={stageRef} className="services-stage" onTouchStart={(event) => { touchStartRef.current = event.touches[0].clientX; }} onTouchEnd={(event) => { const start = touchStartRef.current; touchStartRef.current = null; if (start == null) return; const delta = event.changedTouches[0].clientX - start; if (Math.abs(delta) > 40) goByScroll(delta < 0 ? 1 : -1); }}>
-      {services.map((service, index) => { const Illustration = service.Illustration; return <div key={service.id} ref={(node) => { illustrationRefs.current[index] = node; }} className={`services-illustration ${index === active ? 'services-illustration--active' : 'services-illustration--hidden'}`} aria-hidden={index !== active}><Illustration ink={ink} /></div>; })}
-      <canvas ref={hoverCanvasRef} className="services-hover-particles" aria-hidden="true" />
+      <div ref={stageRef} className="services-stage" onTouchStart={(event) => { touchStartRef.current = event.touches[0].clientX; }} onTouchEnd={(event) => { const start = touchStartRef.current; touchStartRef.current = null; if (start == null) return; const delta = event.changedTouches[0].clientX - start; if (Math.abs(delta) > 40) goByScroll(delta < 0 ? 1 : -1); }}>
+        {services.map((service, index) => { const Illustration = service.Illustration; return <div key={service.id} ref={(node) => { illustrationRefs.current[index] = node; }} className={`services-illustration ${index === active ? 'services-illustration--active' : 'services-illustration--hidden'}`} aria-hidden={index !== active}><Illustration ink={ink} /></div>; })}
+        <canvas ref={hoverCanvasRef} className="services-hover-particles" aria-hidden="true" />
+      </div>
     </div>
   </section>;
 }

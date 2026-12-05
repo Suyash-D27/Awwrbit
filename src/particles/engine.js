@@ -341,9 +341,9 @@ function drawIntroParticles(p) {
   const dissolve = clamp01(
     (p - INTRO_PHASES.DISSOLVE_START) / (INTRO_PHASES.DISSOLVE_END - INTRO_PHASES.DISSOLVE_START)
   );
-  const handoff = clamp01(
+  const handoff = easeOutCubic(clamp01(
     (p - INTRO_PHASES.HANDOFF_START) / (INTRO_PHASES.HANDOFF_END - INTRO_PHASES.HANDOFF_START)
-  );
+  ));
   const alpha = p < INTRO_PHASES.DISSOLVE_END ? dissolve : 1 - handoff;
   if (alpha <= 0.001) return;
 

@@ -36,7 +36,7 @@
 .brand-intro__copy p {
   max-width: 430px;
   margin: 28px 0 0;
-  color: #cbd1df;
+  color: #fff;
   font-size: clamp(1rem, 1.35vw, 1.25rem);
   line-height: 1.55;
   will-change: transform, opacity;
@@ -49,7 +49,7 @@
   pointer-events: none;
 }
 
-[data-resolved-theme="light"] .brand-intro__copy p {
+.theme-layer[data-theme="light"] .brand-intro__copy p {
   color: var(--muted);
 }
 

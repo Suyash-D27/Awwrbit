@@ -51,9 +51,9 @@
   pointer-events: auto;
   cursor: pointer;
   will-change: transform, opacity, width, padding;
-  transition: border-color .35s ease, box-shadow .35s ease;
 }
 .team-orbit-card.is-centered { border-color: rgba(255,255,255,.16); box-shadow: 0 38px 98px rgba(0,0,0,.94), 0 0 60px rgba(255,255,255,.04); }
+.team-orbit-card:focus-visible { outline: 3px solid #5b4be0; outline-offset: 4px; }
 .team-avatar-ring { width: 46px; height: 46px; flex: none; padding: 4px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18); background: #141414; box-shadow: inset 0 0 0 1px rgba(255,255,255,.05); }
 .team-avatar-inner { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; border: 1px solid rgba(255,255,255,.12); background: #1e1e1e; }
 .team-portrait { width: 100%; height: 100%; display: block; filter: grayscale(1) contrast(1.1); }
@@ -82,10 +82,61 @@
 .team-modal-success > span { width: 48px; height: 48px; display: grid; place-items: center; margin: 0 auto 12px; border-radius: 50%; background: rgba(255,255,255,.1); }
 .team-modal-success h3 { margin: 0 0 6px; }
 .team-modal-success p { margin: 0 0 18px; color: #a1a1aa; }
-
-[data-resolved-theme="light"] .team-section { color: #111; }
-[data-resolved-theme="light"] .team-copy h2 { color: #222; }
-[data-resolved-theme="light"] .team-copy > p:last-of-type { color: #555; }
+.theme-layer[data-theme="light"] .team-section { color: #1e1b16; }
+.theme-layer[data-theme="light"] .team-copy h2 { color: var(--ink); }
+.theme-layer[data-theme="light"] .team-copy > p:last-of-type,
+.theme-layer[data-theme="light"] .team-navigation { color: #625c50; }
+.theme-layer[data-theme="light"] .team-progress button { background: rgba(30, 27, 22, .2); }
+.theme-layer[data-theme="light"] .team-progress button.active { background: #1e1b16; }
+.theme-layer[data-theme="light"] .team-navigation button {
+  border-color: rgba(30, 27, 22, .2);
+  background: rgba(255, 255, 255, .64);
+  color: #1e1b16;
+}
+.theme-layer[data-theme="light"] .team-orbit-ring ellipse { stroke: rgba(30, 27, 22, .16) !important; }
+.theme-layer[data-theme="light"] .team-orbit-ring ellipse:nth-of-type(2) { stroke: rgba(30, 27, 22, .08) !important; }
+.theme-layer[data-theme="light"] .team-orbit-card {
+  border-color: rgba(30, 27, 22, .12);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .98), rgba(241, 238, 231, .98));
+  box-shadow: 0 24px 60px rgba(37, 32, 24, .16), inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+.theme-layer[data-theme="light"] .team-orbit-card.is-centered {
+  border-color: rgba(30, 27, 22, .24);
+  box-shadow: 0 30px 72px rgba(37, 32, 24, .22), 0 0 48px rgba(91, 75, 224, .08);
+}
+.theme-layer[data-theme="light"] .team-avatar-ring { border-color: rgba(30, 27, 22, .2); background: #e8e3d8; }
+.theme-layer[data-theme="light"] .team-avatar-inner { border-color: rgba(30, 27, 22, .14); background: #d7d1c5; }
+.theme-layer[data-theme="light"] .team-card-name { color: #1e1b16; }
+.theme-layer[data-theme="light"] .team-card-role { color: #625c50; }
+.theme-layer[data-theme="light"] .team-card-details > p { color: #625c50; }
+.theme-layer[data-theme="light"] .team-card-divider { background: rgba(30, 27, 22, .12); }
+.theme-layer[data-theme="light"] .team-socials a {
+  border-color: rgba(30, 27, 22, .1);
+  background: #e8e3d8;
+  color: #29261f;
+}
+.theme-layer[data-theme="light"] .team-modal { background: rgba(30, 27, 22, .44); }
+.theme-layer[data-theme="light"] .team-modal-card {
+  border-color: rgba(30, 27, 22, .14);
+  background: rgba(250, 248, 243, .98);
+  color: #1e1b16;
+  box-shadow: 0 30px 90px rgba(37, 32, 24, .28);
+}
+.theme-layer[data-theme="light"] .team-modal-close {
+  border-color: rgba(30, 27, 22, .12);
+  background: #e8e3d8;
+  color: #1e1b16;
+}
+.theme-layer[data-theme="light"] .team-modal-person p,
+.theme-layer[data-theme="light"] .team-modal-card label,
+.theme-layer[data-theme="light"] .team-modal-success p { color: #625c50; }
+.theme-layer[data-theme="light"] .team-modal-card input,
+.theme-layer[data-theme="light"] .team-modal-card textarea {
+  border-color: rgba(30, 27, 22, .16);
+  background: #fff;
+  color: #1e1b16;
+}
+.theme-layer[data-theme="light"] .team-modal-success > span { background: rgba(30, 27, 22, .08); }
 
 @media (max-width: 900px) {
   .team-layout { height: 100%; flex-direction: column; justify-content: center; padding: 88px 16px 20px; gap: 4px; }

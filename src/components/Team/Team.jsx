@@ -205,9 +205,9 @@ export default function Team() {
       <div className="team-sticky">
         <div ref={stageRef} className="team-layout">
           <div className="team-copy">
-            <p className="team-brand">Awwrbit</p>
-            <h2 id="team-title">Meet Our Team</h2>
-            <p>A multidisciplinary collective of designers and engineers crafting thoughtful digital products, design systems, and fluid web experiences.</p>
+            <p className="team-brand reveal-text">Awwrbit</p>
+            <h2 id="team-title" className="reveal-text">Meet Our Team</h2>
+            <p className="reveal-text reveal-text--muted">A multidisciplinary collective of designers and engineers crafting thoughtful digital products, design systems, and fluid web experiences.</p>
             <div className="team-progress" aria-label={`Team member ${activeIndex + 1} of ${teamMembers.length}`}>
               {teamMembers.map((member, index) => <button key={member.id} type="button" className={index === activeIndex ? 'active' : ''} onClick={() => scrollToMember(index)} aria-label={`View ${member.name}`} />)}
             </div>
@@ -232,9 +232,9 @@ export default function Team() {
                   onClick={() => index === activeIndex ? openModal(member) : scrollToMember(index)}
                   onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); index === activeIndex ? openModal(member) : scrollToMember(index); } }}>
                   <div className="team-avatar-ring"><div className="team-avatar-inner"><Portrait member={member}/></div></div>
-                  <div className="team-card-header"><h3 className="team-card-name">{member.name}</h3><p className="team-card-role">{member.role}</p></div>
+                  <div className="team-card-header"><h3 className="team-card-name reveal-text">{member.name}</h3><p className="team-card-role reveal-text reveal-text--muted">{member.role}</p></div>
                   <div className="team-card-details">
-                    <p>{member.bio}</p>
+                    <p className="reveal-text reveal-text--muted">{member.bio}</p>
                     <div className="team-card-divider"/>
                     <div className="team-socials">
                       <a href="https://github.com" target="_blank" rel="noreferrer" aria-label="GitHub" onClick={(event) => event.stopPropagation()}>GH</a>
