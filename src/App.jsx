@@ -3,6 +3,7 @@ import Hero from './components/Hero/Hero';
 import BrandIntro from './components/BrandIntro/BrandIntro';
 import Services from './components/Services/Services';
 import Team from './components/Team/Team';
+import Testimonials from './components/Testimonials/Testimonials';
 import SiteBackground from './components/SiteBackground/SiteBackground';
 import SiteCursor from './components/SiteCursor/SiteCursor';
 import LightReveal from './components/LightReveal/LightReveal';
@@ -86,6 +87,7 @@ export default function App() {
             <a href="#scroller" onClick={() => setNavOpen(false)}>Home</a>
             <a href="#services" onClick={() => setNavOpen(false)}>Services</a>
             <a href="#team-scroll-track" onClick={() => setNavOpen(false)}>Team</a>
+            <a href="#testimonials" onClick={() => setNavOpen(false)}>Testimonials</a>
           </div>
         </nav>
         <button
@@ -110,6 +112,7 @@ export default function App() {
       <BrandIntro revealComplete={revealComplete} onCompleteChange={setIntroComplete} />
       <Services introComplete={introComplete} />
       <Team />
+      <Testimonials />
       <DebugOverlay />
     </div>
     </LightReveal>

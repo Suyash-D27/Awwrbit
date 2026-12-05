@@ -1,0 +1,58 @@
+const testimonials = [
+  {
+    id: 'olivia-bennett',
+    name: 'Olivia Bennett',
+    designation: 'Founder & CEO',
+    company: 'Northstar Studio',
+    profileImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=420&h=520&q=82',
+    testimonial: 'Awwrbit understood our vision from day one and turned it into a brand and website that feels unmistakably ours. The whole process was thoughtful, collaborative, and genuinely enjoyable.',
+    projectType: 'Brand identity & website',
+  },
+  {
+    id: 'marcus-chen',
+    name: 'Marcus Chen',
+    designation: 'Co-founder',
+    company: 'Fieldwork Coffee',
+    profileImage: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=420&h=520&q=82',
+    testimonial: 'The new experience makes it so much easier for customers to discover what makes us different. We felt listened to throughout, and the final result exceeded what we imagined.',
+    projectType: 'Digital experience',
+  },
+  {
+    id: 'amira-hassan',
+    name: 'Amira Hassan',
+    designation: 'Marketing Director',
+    company: 'Forma Living',
+    profileImage: 'https://images.unsplash.com/photo-1531123897727-8f129e1688ce?auto=format&fit=crop&w=420&h=520&q=82',
+    testimonial: 'From the first conversation to launch day, the team brought clarity and care to every detail. Our new identity finally reflects the quality of the work we do.',
+    projectType: 'Brand refresh',
+  },
+  {
+    id: 'daniel-foster',
+    name: 'Daniel Foster',
+    designation: 'Managing Partner',
+    company: 'Foster & Vale',
+    profileImage: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=420&h=520&q=82',
+    testimonial: 'We needed a partner who could make a complex story feel simple. Awwrbit brought a clear point of view, excellent craft, and a result our whole team is proud to share.',
+    projectType: 'Website redesign',
+  },
+  {
+    id: 'sophie-laurent',
+    name: 'Sophie Laurent',
+    designation: 'Creative Lead',
+    company: 'Atelier June',
+    profileImage: 'https://images.unsplash.com/photo-1524504388940-b1c1722653e1?auto=format&fit=crop&w=420&h=520&q=82',
+    testimonial: 'The collaboration felt effortless. They took the time to understand our audience and created a warm, distinctive digital home that has made a real difference.',
+    projectType: 'Website design',
+  },
+  {
+    id: 'noah-williams',
+    name: 'Noah Williams',
+    designation: 'Founder',
+    company: 'Common Ground',
+    profileImage: 'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?auto=format&fit=crop&w=420&h=520&q=82',
+    testimonial: 'Awwrbit brought structure to a big idea without losing the personality behind it. The finished work feels considered, easy to use, and true to who we are.',
+    projectType: 'Brand identity & digital design',
+  },
+];
+
+export default testimonials;
