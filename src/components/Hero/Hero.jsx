@@ -124,6 +124,49 @@ if (DATA.star.length) {
   scene.add(starGlow);
 }
 
+const applyLogoTheme = () => {
+  const isLight = document.documentElement.dataset.resolvedTheme === 'light';
+  if (isLight) {
+    mat.color.setHex(0x111111);
+    mat.metalness = 1;
+    mat.roughness = 0.23;
+    letteringMat.color.setHex(0x080808);
+    letteringMat.metalness = 1;
+    letteringMat.roughness = 0.16;
+    letteringMat.clearcoat = 1;
+    letteringMat.clearcoatRoughness = 0.12;
+    letteringMat.emissive.setHex(0x222222);
+    letteringMat.emissiveIntensity = 0.12;
+    letteringMat.envMapIntensity = 2.2;
+    starMat.color.setHex(0x080808);
+    starMat.metalness = 1;
+    starMat.roughness = 0.12;
+    starMat.emissive.setHex(0x303030);
+  } else {
+    mat.color.setHex(0xdcdee6);
+    mat.metalness = 1;
+    mat.roughness = 0.18;
+    letteringMat.color.setHex(0xf5f7ff);
+    letteringMat.metalness = 1;
+    letteringMat.roughness = 0.16;
+    letteringMat.clearcoat = 1;
+    letteringMat.clearcoatRoughness = 0.12;
+    letteringMat.emissive.setHex(0xdce5ff);
+    letteringMat.emissiveIntensity = 0.38;
+    letteringMat.envMapIntensity = 2;
+    starMat.color.setHex(0xffffff);
+    starMat.metalness = 1;
+    starMat.roughness = 0.04;
+    starMat.emissive.setHex(0xffffff);
+  }
+  mat.needsUpdate = true;
+  letteringMat.needsUpdate = true;
+  starMat.needsUpdate = true;
+};
+applyLogoTheme();
+const logoThemeObserver = new MutationObserver(applyLogoTheme);
+logoThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-resolved-theme'] });
+
 /* ================= ORBIT ================= */
 const [EX, EY, A, B, PHI_DEG] = DATA.ellipse;
 const PHI = PHI_DEG * Math.PI / 180;
@@ -306,12 +349,14 @@ function resizeBg() {
 
 /* ---- mouse state (shared by background, camera, lights and cursor) ---- */
 const mouse = { x: 0, y: 0, nx: 0, ny: 0, sx: 0, sy: 0, px: -999, py: -999, inside: false };
-window.addEventListener('pointermove', e => {
+const onPointerMove = e => {
   mouse.px = e.clientX; mouse.py = e.clientY;
   mouse.nx = (e.clientX / innerWidth) * 2 - 1; mouse.ny = (e.clientY / innerHeight) * 2 - 1;
   if (!mouse.inside) mouse.inside = true;
-}, { passive: true });
-document.documentElement.addEventListener('pointerleave', () => { mouse.inside = false; mouse.nx = mouse.ny = 0; mouse.px = mouse.py = -999; });
+};
+const onPointerLeave = () => { mouse.inside = false; mouse.nx = mouse.ny = 0; mouse.px = mouse.py = -999; };
+window.addEventListener('pointermove', onPointerMove, { passive: true });
+document.documentElement.addEventListener('pointerleave', onPointerLeave);
 
 function drawBackground(now, dt, p) {
   const k = REDUCED ? 0 : 1;
@@ -353,21 +398,40 @@ window.addEventListener('resize', resizeBg); resizeBg();
 /* ================= SCROLL-DRIVEN ANIMATION ================= */
 const scroller = scrollerRef.current;
 const hint = hintRef.current;
+let scrollerMax = Math.max(1, scroller.offsetHeight - innerHeight);
+function updateScrollerMetrics() {
+  scrollerMax = Math.max(1, scroller.offsetHeight - innerHeight);
+  readScroll();
+}
+window.addEventListener('resize', updateScrollerMetrics);
+
 let target = 0, progress = 0, idle = 0, last = performance.now();
 function readScroll() {
-  const max = scroller.offsetHeight - innerHeight;
-  target = Math.max(0, Math.min(1, scrollY / max));
+  target = Math.max(0, Math.min(1, scrollY / scrollerMax));
 }
 window.addEventListener('scroll', readScroll, { passive: true }); readScroll();
+progress = target;
 
 const easeInOut = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 const focus = new THREE.Vector3();
+let revealCompleteSent = progress >= 0.99;
+if (revealCompleteSent) {
+  window.dispatchEvent(new CustomEvent('hero:revealcomplete'));
+}
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
   progress += (target - progress) * (1 - Math.pow(1 - SMOOTHING, dt * 60));
+  if (Math.abs(target - progress) < 0.0005) progress = target;
   const p = progress;
+  if (!revealCompleteSent && p >= 0.99) {
+    revealCompleteSent = true;
+    window.dispatchEvent(new CustomEvent('hero:revealcomplete'));
+  } else if (revealCompleteSent && p < 0.97) {
+    revealCompleteSent = false;
+    window.dispatchEvent(new CustomEvent('hero:revealreverse'));
+  }
   const me = 1 - Math.pow(1 - MOUSE_EASE, dt * 60);
   mouse.sx += (mouse.nx - mouse.sx) * me; mouse.sy += (mouse.ny - mouse.sy) * me;
   const f = Math.min(1, p / FOLLOW_END);                                  // 0..1 during the follow phase
@@ -415,9 +479,13 @@ animationFrame.current = requestAnimationFrame(frame);
     return () => {
       disposed = true;
       cancelAnimationFrame(animationFrame.current);
+      logoThemeObserver.disconnect();
       window.removeEventListener('resize', resize);
       window.removeEventListener('resize', resizeBg);
+      window.removeEventListener('resize', updateScrollerMetrics);
       window.removeEventListener('scroll', readScroll);
+      window.removeEventListener('pointermove', onPointerMove);
+      document.documentElement.removeEventListener('pointerleave', onPointerLeave);
       renderer.dispose();
       letteringMat.dispose();
       pmrem.dispose();

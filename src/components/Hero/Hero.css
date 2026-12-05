@@ -27,6 +27,17 @@
 .hero-stage > .hero-background { opacity: 0; }
 .hero-canvas { z-index: 1; }
 
+.brand-story-active .hero-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+
 .hero-hint {
   position: absolute;
   z-index: 2;

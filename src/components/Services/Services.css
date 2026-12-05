@@ -9,7 +9,8 @@
   box-sizing: border-box;
   gap: clamp(2rem, 6vw, 7rem);
   align-items: center;
-  padding: clamp(2rem, 6vw, 6rem);
+  align-content: center;
+  padding: clamp(4.5rem, 8vh, 6rem) clamp(2rem, 6vw, 6rem) clamp(2rem, 5vh, 4rem);
   overflow: hidden;
   color: var(--ink);
   background: var(--bg);
@@ -26,9 +27,9 @@
 [data-resolved-theme="light"] .services-section { --bg: inherit; --ink: inherit; --muted: inherit; }
 [data-theme="dark"] .services-section { --bg: #0d0d10; --ink: #f2f0ec; --muted: #a5a19b; }
 
-.services-copy { display: flex; flex-direction: column; align-self: stretch; min-width: 0; padding: clamp(1rem, 3vw, 2rem) 0; }
-.services-label { margin: 0; color: var(--muted); font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; }
-.services-live { margin: auto 0; opacity: 1; transform: none; }
+.services-copy { display: flex; flex-direction: column; justify-content: center; gap: clamp(1.25rem, 2.5vh, 2rem); min-width: 0; padding: 0; }
+.services-heading { margin: 0; color: var(--muted); font-size: clamp(0.85rem, 1.1vw, 1rem); font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
+.services-live { margin: 0; opacity: 1; transform: none; }
 .services-copy-enter { animation: services-copy-enter 280ms ease-out both; }
 @keyframes services-copy-enter {
   from { opacity: 0; transform: translateY(10px); }
@@ -37,11 +38,12 @@
 @media (prefers-reduced-motion: reduce) {
   .services-copy-enter { animation: none; }
 }
-.services-live h2 { max-width: 760px; margin: 1rem 0 1.5rem; font-size: clamp(3rem, 8vw, 7rem); line-height: .9; letter-spacing: -.07em; }
-.services-live p { max-width: 28rem; margin: 0; color: var(--muted); font-size: clamp(1rem, 1.5vw, 1.25rem); line-height: 1.45; }
+.services-live h3 { max-width: 760px; margin: 0 0 1.1rem; font-size: clamp(2.5rem, 6vw, 5.5rem); line-height: .92; letter-spacing: -.07em; }
+.services-live p { max-width: 28rem; margin: 0; color: var(--muted); font-size: clamp(1rem, 1.4vw, 1.2rem); line-height: 1.45; }
 
-.services-stage { position: relative; display: grid; place-items: center; width: min(100%, 560px); aspect-ratio: 1; justify-self: center; }
-.services-illustration { position: absolute; inset: 0; z-index: 1; transition: opacity .25s ease; }
+.services-stage { position: relative; display: grid; place-items: center; width: min(100%, 520px, 66vh); aspect-ratio: 1; justify-self: center; }
+.services-illustration { position: absolute; inset: 0; z-index: 1; transition: opacity .25s ease; will-change: opacity; }
+.services-section--paused .services-illustration { transition: none; }
 .services-illustration--hidden { opacity: 0; pointer-events: none; }
 .services-illustration--active { opacity: 1; pointer-events: auto; }
 .services-illustration svg { display: block; width: 100%; height: 100%; }
@@ -67,7 +69,8 @@
 .services-tab-line { position: absolute; top: 0; left: 0; width: 100%; height: 2px; overflow: hidden; background: color-mix(in srgb, var(--muted) 30%, transparent); }
 .services-tab-line i { display: block; width: 0; height: 100%; background: var(--accent); }
 .services-tabs button[aria-selected="true"] .services-tab-line i { animation: services-progress 5s linear forwards; }
-.services-section:hover .services-tabs button[aria-selected="true"] .services-tab-line i { animation-play-state: paused; }
+.services-section:hover .services-tabs button[aria-selected="true"] .services-tab-line i,
+.services-section--paused .services-tabs button[aria-selected="true"] .services-tab-line i { animation-play-state: paused; }
 .services-tab-number { font-size: .68rem; letter-spacing: .08em; }
 
 @keyframes services-progress { from { width: 0; } to { width: 100%; } }
@@ -75,9 +78,9 @@
 @media (max-width: 900px) {
   .services-section { grid-template-columns: 1fr; min-height: auto; padding: 2rem 1.25rem 1.5rem; gap: 1rem; }
   .services-stage { order: -1; width: min(100%, 520px); }
-  .services-copy { min-height: 55vh; }
-  .services-live { margin: 4rem 0; }
-  .services-live h2 { font-size: clamp(3rem, 14vw, 6rem); }
+  .services-copy { min-height: auto; }
+  .services-live { margin: 1.5rem 0; }
+  .services-live h3 { font-size: clamp(2.5rem, 12vw, 4.75rem); }
   .services-tabs-footer { align-items: flex-end; gap: .75rem; }
   .services-tabs { display: flex; flex: 1 1 auto; width: calc(100vw - 6rem); gap: 1.25rem; overflow-x: auto; padding-bottom: .4rem; }
   .services-tabs button { flex: 0 0 7.5rem; }

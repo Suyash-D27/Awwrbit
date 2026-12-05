@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { INTRO_PHASES, particleEngine } from '../../particles/engine';
 import './Services.css';
 
 const services = [
@@ -152,7 +153,7 @@ function sampleIllustration(svg, ink) {
   return points.length > 6000 ? points.sort(() => Math.random() - .5).slice(0, 6000) : points;
 }
 
-export default function Services() {
+export default function Services({ introComplete = false }) {
   const [active, setActive] = useState(0);
   const [copyIndex, setCopyIndex] = useState(0);
   const [phase, setPhase] = useState('idle');
@@ -160,21 +161,28 @@ export default function Services() {
   const sectionRef = useRef(null);
   const stageRef = useRef(null);
   const illustrationRefs = useRef([]);
-  const canvasRef = useRef(null);
   const hoverCanvasRef = useRef(null);
   const timerRef = useRef(null);
-  const rafRef = useRef(null);
-  const pausedRef = useRef(false);
   const activeRef = useRef(0);
   const animatingRef = useRef(false);
-  const transitionRef = useRef(null);
   const touchStartRef = useRef(null);
   const wheelLockRef = useRef(false);
-  const particlesRef = useRef([]);
   const particleSets = useRef([]);
   const reducedMotionRef = useRef(false);
+  const introCompleteRef = useRef(introComplete);
 
   useEffect(() => { activeRef.current = active; }, [active]);
+  useEffect(() => {
+    introCompleteRef.current = introComplete;
+    if (!introComplete && (activeRef.current !== 0 || animatingRef.current)) {
+      clearTimeout(timerRef.current);
+      animatingRef.current = false;
+      activeRef.current = 0;
+      setActive(0);
+      setCopyIndex(0);
+      setPhase('idle');
+    }
+  }, [introComplete]);
 
   // Keep this local interaction separate from the service-transition canvas.
   useEffect(() => {
@@ -188,11 +196,12 @@ export default function Services() {
     let inside = false;
     let x = 0;
     let y = 0;
+    let cachedSize = stage.offsetWidth;
     const render = (now) => {
       const dt = Math.min(50, now - (last || now));
       last = now;
       strength += ((inside ? 1 : 0) - strength) * (1 - Math.exp(-dt / 100));
-      const size = stage.getBoundingClientRect().width;
+      const size = cachedSize;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const pixels = Math.round(size * dpr);
       if (canvas.width !== pixels || canvas.height !== pixels) {
@@ -232,6 +241,7 @@ export default function Services() {
     const move = (event) => {
       if (event.pointerType === 'touch' || reducedMotionRef.current) return;
       const bounds = stage.getBoundingClientRect();
+      cachedSize = bounds.width;
       x = event.clientX - bounds.left;
       y = event.clientY - bounds.top;
       inside = true;
@@ -271,6 +281,9 @@ export default function Services() {
 
   useEffect(() => {
     let resizeTimer;
+    const stage = stageRef.current;
+    if (stage) particleEngine.setServicesStage(stage);
+
     const sampleAll = () => {
       const sets = services.map((service, index) => {
         const svg = illustrationRefs.current[index]?.querySelector('svg');
@@ -278,43 +291,59 @@ export default function Services() {
       });
       const targetCount = Math.min(6000, Math.max(600, ...sets.map((set) => set.length)));
       particleSets.current = sets.map((set) => Array.from({ length: targetCount }, (_, index) => set[index % Math.max(1, set.length)] || { x: 0, y: 0, color: ink }));
+      if (stage) particleEngine.setFirstServiceTargets(particleSets.current[0] || [], stage);
+      particleSets.current.forEach((set, index) => particleEngine.setIllustrationTargets(index, set));
     };
     const scheduleSample = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(sampleAll, 120); };
     const frame = requestAnimationFrame(sampleAll);
+    const resizeObserver = new ResizeObserver(scheduleSample);
+    if (stage) resizeObserver.observe(stage);
     window.addEventListener('resize', scheduleSample);
-    return () => { cancelAnimationFrame(frame); clearTimeout(resizeTimer); window.removeEventListener('resize', scheduleSample); };
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(resizeTimer);
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', scheduleSample);
+    };
   }, [ink]);
 
-  const drawParticles = useCallback((particles, progress, mode) => {
-    const canvas = canvasRef.current;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const context = canvas.getContext('2d');
-    if (canvas.width !== particles.size * dpr || canvas.height !== particles.size * dpr) {
-      canvas.width = particles.size * dpr;
-      canvas.height = particles.size * dpr;
-    }
-    context.setTransform(dpr, 0, 0, dpr, 0, 0);
-    context.clearRect(0, 0, particles.size, particles.size);
-    const eased = easeOutCubic(progress);
-    particles.items.forEach((particle) => {
-      const x = mode === 'scatter' ? particle.x + particle.vx * eased : particle.sx + (particle.target.x - particle.sx) * eased;
-      const y = mode === 'scatter' ? particle.y + particle.vy * eased : particle.sy + (particle.target.y - particle.sy) * eased;
-      context.globalAlpha = mode === 'scatter' ? 1 - progress * 0.8 : Math.min(1, progress * 1.4);
-      context.fillStyle = mode === 'scatter' || progress < 0.5 ? particle.color : particle.target.color;
-      context.fillRect(x, y, 1.7, 1.7);
-    });
-    context.globalAlpha = 1;
-  }, []);
+  useEffect(() => {
+    const updateHandoffOpacity = (smoothed) => {
+      const firstIllus = illustrationRefs.current[0];
+      if (!firstIllus) return;
+      if (activeRef.current !== 0 || phase !== 'idle') {
+        firstIllus.style.opacity = '';
+        return;
+      }
+      if (smoothed >= 0.999) {
+        firstIllus.style.opacity = '';
+        return;
+      }
+      if (reducedMotionRef.current) {
+        const fadeIn = Math.max(0, Math.min(1, (smoothed - 0.7) / 0.25));
+        firstIllus.style.opacity = fadeIn.toFixed(4);
+        return;
+      }
+      const handoff = Math.max(
+        0,
+        Math.min(
+          1,
+          (smoothed - INTRO_PHASES.HANDOFF_START) /
+            (INTRO_PHASES.HANDOFF_END - INTRO_PHASES.HANDOFF_START)
+        )
+      );
+      firstIllus.style.opacity = handoff.toFixed(4);
+    };
 
-  const scheduleTimer = useCallback(() => {
-    clearTimeout(timerRef.current);
-    if (pausedRef.current || document.visibilityState !== 'visible' || activeRef.current === services.length - 1) return;
-    timerRef.current = setTimeout(() => {
-      transitionRef.current?.((activeRef.current + 1) % services.length);
-    }, 5000);
-  }, []);
+    const unsub = particleEngine.subscribeFrame((smoothed) => {
+      updateHandoffOpacity(smoothed);
+    });
+    updateHandoffOpacity(particleEngine.getProgress().smoothed);
+    return unsub;
+  }, [phase, active]);
 
   const transitionTo = useCallback((nextIndex) => {
+    if (!introCompleteRef.current) return;
     const currentIndex = activeRef.current;
     if (animatingRef.current || nextIndex === currentIndex) return;
     const outgoing = particleSets.current[currentIndex];
@@ -325,7 +354,6 @@ export default function Services() {
     // Reveal the incoming copy immediately; the illustration keeps its own timing.
     setCopyIndex(nextIndex);
     clearTimeout(timerRef.current);
-    cancelAnimationFrame(rafRef.current);
     if (reducedMotionRef.current) {
       setPhase('scatter');
       timerRef.current = setTimeout(() => {
@@ -333,70 +361,23 @@ export default function Services() {
         setActive(nextIndex);
         setPhase('idle');
         animatingRef.current = false;
-        scheduleTimer();
       }, 180);
       return;
     }
-    const size = Math.max(1, Math.floor(stageRef.current.getBoundingClientRect().width));
-    particlesRef.current = {
-      size,
-      items: outgoing.map((particle, index) => ({
-        ...particle,
-        sx: particle.x,
-        sy: particle.y,
-        vx: (Math.random() - 0.5) * 90,
-        vy: (Math.random() - 0.5) * 90,
-        target: incoming[index],
-      })),
-    };
+    if (!particleEngine.transitionIllustrations(currentIndex, nextIndex)) return;
     setPhase('scatter');
-    const scatterStart = performance.now();
-    const scatter = (now) => {
-      const progress = Math.min(1, (now - scatterStart) / 600);
-      drawParticles(particlesRef.current, progress, 'scatter');
-      if (progress < 1) {
-        rafRef.current = requestAnimationFrame(scatter);
-        return;
-      }
+    timerRef.current = setTimeout(() => {
       activeRef.current = nextIndex;
       setActive(nextIndex);
       setPhase('form');
-      particlesRef.current.items.forEach((particle) => {
-        particle.sx = particle.x + particle.vx;
-        particle.sy = particle.y + particle.vy;
-      });
-      const formStart = performance.now();
-      const form = (time) => {
-        const progress = Math.min(1, (time - formStart) / 800);
-        drawParticles(particlesRef.current, progress, 'form');
-        if (progress < 1) {
-          rafRef.current = requestAnimationFrame(form);
-          return;
-        }
-        const context = canvasRef.current.getContext('2d');
-        context.clearRect(0, 0, canvasRef.current.width, canvasRef.current.height);
+      timerRef.current = setTimeout(() => {
         setPhase('idle');
         animatingRef.current = false;
-        scheduleTimer();
-      };
-      rafRef.current = requestAnimationFrame(form);
-    };
-    rafRef.current = requestAnimationFrame(scatter);
-  }, [drawParticles, scheduleTimer]);
+      }, 800);
+    }, 600);
+  }, []);
 
-  useEffect(() => { transitionRef.current = transitionTo; }, [transitionTo]);
-
-  useEffect(() => {
-    scheduleTimer();
-    const handleVisibility = () => {
-      if (document.visibilityState === 'hidden') clearTimeout(timerRef.current);
-      else scheduleTimer();
-    };
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () => document.removeEventListener('visibilitychange', handleVisibility);
-  }, [scheduleTimer]);
-
-  useEffect(() => () => { clearTimeout(timerRef.current); cancelAnimationFrame(rafRef.current); }, []);
+  useEffect(() => () => { clearTimeout(timerRef.current); }, []);
 
   const goRelative = (direction) => transitionTo((activeRef.current + direction + services.length) % services.length);
   const goByScroll = (direction) => {
@@ -408,30 +389,45 @@ export default function Services() {
     if (event.key === 'ArrowRight' || event.key === 'ArrowDown') { event.preventDefault(); goRelative(1); }
     if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') { event.preventDefault(); goRelative(-1); }
   };
-  const handleWheel = (event) => {
-    if (Math.abs(event.deltaY) < 20 || wheelLockRef.current || animatingRef.current) return;
-    wheelLockRef.current = true;
-    goByScroll(event.deltaY > 0 ? 1 : -1);
-    window.setTimeout(() => { wheelLockRef.current = false; }, 1500);
-  };
+  useEffect(() => {
+    const section = sectionRef.current;
+    let unlockTimer;
+    const handleWheel = (event) => {
+      if (!introCompleteRef.current) return;
+      if (Math.abs(event.deltaY) < 20) return;
+      const direction = event.deltaY > 0 ? 1 : -1;
+      const nextIndex = activeRef.current + direction;
+      if (nextIndex < 0 || nextIndex >= services.length) return;
+      event.preventDefault();
+      if (wheelLockRef.current || animatingRef.current) return;
+      wheelLockRef.current = true;
+      transitionTo(nextIndex);
+      unlockTimer = window.setTimeout(() => { wheelLockRef.current = false; }, 1500);
+    };
+    section.addEventListener('wheel', handleWheel, { passive: false });
+    return () => {
+      section.removeEventListener('wheel', handleWheel);
+      window.clearTimeout(unlockTimer);
+      wheelLockRef.current = false;
+    };
+  }, [transitionTo]);
 
-  return <section ref={sectionRef} className={`services-section services-section--${phase}`} aria-labelledby="services-title" tabIndex="-1" onKeyDown={handleKeyDown} onWheel={handleWheel}>
+  return <section ref={sectionRef} className={`services-section services-section--${phase} ${introComplete ? '' : 'services-section--paused'}`} aria-labelledby="services-heading" tabIndex="-1" onKeyDown={handleKeyDown}>
     <div className="services-copy">
-      <p className="services-label reveal-text reveal-text--muted">(02) What we do</p>
-      <div className="services-live" aria-live="polite"><div key={copyIndex} className="services-copy-enter"><h2 id="services-title" className="reveal-text">{services[copyIndex].title}</h2><p className="reveal-text reveal-text--muted">{services[copyIndex].description}</p></div></div>
+      <h2 id="services-heading" className="services-heading reveal-text">What we do</h2>
+      <div className="services-live" aria-live="polite"><div key={copyIndex} className="services-copy-enter"><h3 id="services-title" className="reveal-text">{services[copyIndex].title}</h3><p className="reveal-text reveal-text--muted">{services[copyIndex].description}</p></div></div>
       <div className="services-tabs-footer">
         <div className="services-tabs" role="tablist" aria-label="Services">
-          {services.map((service, index) => <button key={service.id} type="button" role="tab" aria-selected={index === active} onClick={() => transitionTo(index)} disabled={animatingRef.current}><span className="services-tab-line"><i key={`${active}-${index}`} /></span><span className="services-tab-number reveal-text reveal-text--muted">{service.number}</span><span className="reveal-text">{service.shortName}</span></button>)}
+          {services.map((service, index) => <button key={service.id} type="button" role="tab" aria-selected={index === active} onClick={() => transitionTo(index)} disabled={!introComplete || animatingRef.current}><span className="services-tab-line"><i key={`${active}-${index}`} /></span><span className="services-tab-number reveal-text reveal-text--muted">{service.number}</span><span className="reveal-text">{service.shortName}</span></button>)}
         </div>
         <div className="services-navigation" aria-label="Service navigation">
-          <button type="button" aria-label="Previous service" onClick={() => goRelative(-1)} disabled={phase !== 'idle'}>←</button>
-          <button type="button" aria-label="Next service" onClick={() => goRelative(1)} disabled={phase !== 'idle'}>→</button>
+          <button type="button" aria-label="Previous service" onClick={() => goRelative(-1)} disabled={!introComplete || phase !== 'idle'}>←</button>
+          <button type="button" aria-label="Next service" onClick={() => goRelative(1)} disabled={!introComplete || phase !== 'idle'}>→</button>
         </div>
       </div>
     </div>
-    <div ref={stageRef} className="services-stage" onMouseEnter={() => { pausedRef.current = true; clearTimeout(timerRef.current); }} onMouseLeave={() => { pausedRef.current = false; if (!animatingRef.current) scheduleTimer(); }} onTouchStart={(event) => { touchStartRef.current = event.touches[0].clientX; }} onTouchEnd={(event) => { const start = touchStartRef.current; touchStartRef.current = null; if (start == null) return; const delta = event.changedTouches[0].clientX - start; if (Math.abs(delta) > 40) goByScroll(delta < 0 ? 1 : -1); }}>
+    <div ref={stageRef} className="services-stage" onTouchStart={(event) => { touchStartRef.current = event.touches[0].clientX; }} onTouchEnd={(event) => { const start = touchStartRef.current; touchStartRef.current = null; if (start == null) return; const delta = event.changedTouches[0].clientX - start; if (Math.abs(delta) > 40) goByScroll(delta < 0 ? 1 : -1); }}>
       {services.map((service, index) => { const Illustration = service.Illustration; return <div key={service.id} ref={(node) => { illustrationRefs.current[index] = node; }} className={`services-illustration ${index === active ? 'services-illustration--active' : 'services-illustration--hidden'}`} aria-hidden={index !== active}><Illustration ink={ink} /></div>; })}
-      <canvas ref={canvasRef} className="services-particles" aria-hidden="true" />
       <canvas ref={hoverCanvasRef} className="services-hover-particles" aria-hidden="true" />
     </div>
   </section>;

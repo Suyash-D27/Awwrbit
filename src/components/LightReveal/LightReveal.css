@@ -7,7 +7,7 @@
   pointer-events: none;
 }
 /* Blend text itself, never its illustrations or purple progress bars. */
-[data-resolved-theme="light"] :is(.services-live h2, .services-live p, .services-label, .services-tabs-footer, .hero-hint) {
+[data-resolved-theme="light"] :is(.services-live h3, .services-live p, .services-heading, .services-tabs-footer, .hero-hint) {
   background: transparent;
   box-shadow: none;
 }
