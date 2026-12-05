@@ -406,6 +406,7 @@ function drawIntroParticles(p) {
 
 function drawServiceTransition(now) {
   if (!context || illustrationMode === 'idle') return false;
+  refreshServicesStageMetrics();
   const duration = illustrationMode === 'scatter' ? 600 : 800;
   const progress = clamp01((now - illustrationStart) / duration);
   const eased = easeOutCubic(progress);
@@ -621,6 +622,14 @@ export const particleEngine = {
   subscribeFrame(fn) {
     frameListeners.add(fn);
     return () => frameListeners.delete(fn);
+  },
+
+  getIllustrationPhase() { return illustrationMode; },
+
+  cancelIllustrationTransition() {
+    illustrationMode = 'idle';
+    illustrationItems = [];
+    if (context) context.clearRect(0, 0, width, height);
   },
 
   getProgress() {

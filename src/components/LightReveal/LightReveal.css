@@ -6,35 +6,42 @@
   z-index: 0;
   pointer-events: none;
 }
-/* Blend text itself, never its illustrations or purple progress bars. */
-[data-resolved-theme="light"] :is(.services-live h3, .services-live p, .services-heading, .services-tabs-footer, .hero-hint) {
+/* Theme colors are scoped to each presentation. */
+.theme-layer[data-theme="light"] :is(.services-live h3, .services-live p, .services-heading, .services-tabs-footer, .hero-hint) {
   background: transparent;
   box-shadow: none;
 }
-:root[data-resolved-theme="light"] .reveal-text {
+.theme-layer[data-theme="light"] .reveal-text {
   position: relative;
   z-index: 1;
   color: var(--ink);
   mix-blend-mode: normal;
 }
-:root[data-resolved-theme="light"] .reveal-text--muted { color: var(--muted); }
-:root[data-resolved-theme="light"] .reveal-text:hover { color: var(--accent); }
-/* No intermediate stacking contexts between the root canvas and text. */
-[data-resolved-theme="light"] .site-shell > :is(.hero-scroller, .services-section),
-[data-resolved-theme="light"] .services-copy { z-index: auto; }
-[data-resolved-theme="light"] .team-sticky { position: relative; }
-[data-resolved-theme="light"] .team-layout,
-[data-resolved-theme="light"] .team-copy { z-index: auto; }
-[data-resolved-theme="light"] .services-copy-enter { animation: none; }
-[data-resolved-theme="light"] .services-copy-enter > .reveal-text { animation: reveal-copy-enter 280ms ease-out; }
+.theme-layer[data-theme="light"] .reveal-text--muted { color: var(--muted); }
+/* Keep layout and stacking identical in both light-mode presentations. */
+:is(.theme-layer[data-theme="light"], .theme-layer--mirror) .site-shell > :is(.hero-scroller, .services-section),
+:is(.theme-layer[data-theme="light"], .theme-layer--mirror) .services-copy { z-index: auto; }
+:is(.theme-layer[data-theme="light"], .theme-layer--mirror) .team-sticky { position: relative; }
+:is(.theme-layer[data-theme="light"], .theme-layer--mirror) .team-layout,
+:is(.theme-layer[data-theme="light"], .theme-layer--mirror) .team-copy { z-index: auto; }
+:is(.theme-layer[data-theme="light"], .theme-layer--mirror) .services-copy-enter { animation: none; }
+:is(.theme-layer[data-theme="light"], .theme-layer--mirror) .services-copy-enter > .reveal-text { animation: reveal-copy-enter 280ms ease-out; }
 @keyframes reveal-copy-enter { from { translate: 0 10px; } to { translate: 0 0; } }
-:root[data-resolved-theme="light"] .services-navigation button::after { color: var(--ink); mix-blend-mode: normal; }
-[data-resolved-theme="light"] .services-navigation button:disabled { opacity: 1; }
-:root[data-resolved-theme="light"] .site-header { color: var(--ink); }
-:root[data-resolved-theme="light"] .theme-toggle:hover { color: var(--accent); }
+.theme-layer[data-theme="light"] .services-navigation button::after { color: var(--ink); mix-blend-mode: normal; }
+.theme-layer[data-theme="light"] .services-navigation button:disabled { opacity: 1; }
+.theme-layer[data-theme="light"] .site-header { color: var(--ink); }
 .hero-hint--light { display: none; }
-[data-resolved-theme="light"] .hero-stage > .hero-hint { display: none; }
-[data-resolved-theme="light"] .hero-hint--light { display: block; position: fixed; z-index: 2; }
+.theme-layer[data-theme="light"] .hero-stage > .hero-hint { display: none; }
+.theme-layer[data-theme="light"] .hero-hint--light { display: block; position: fixed; z-index: 2; }
 @media (prefers-reduced-motion: reduce) {
-  [data-resolved-theme="light"] .services-copy-enter > .reveal-text { animation: none; }
+  :is(.theme-layer[data-theme="light"], .theme-layer--mirror) .services-copy-enter > .reveal-text { animation: none; }
 }
+
+/* Both layers occupy the same document coordinates and share window scrolling. */
+.theme-root { position: relative; isolation: isolate; }
+.theme-layer--live { position: relative; z-index: 1; mask-repeat: no-repeat; mask-composite: exclude; }
+.theme-layer[data-theme="light"] { background: var(--bg); color: var(--ink); --theme-ink: #1e1b16; --theme-muted: #595348; }
+.theme-layer[data-theme="dark"] { color-scheme: dark; color: #f4f6ff; --bg: #01020a; --surface: #16161c; --ink: #fff; --muted: #b7bfd7; --border: #ffffff29; --accent: #5b4be0; --theme-ink: #fff; --theme-muted: #fff; }
+.theme-layer--mirror { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.theme-layer--mirror * { pointer-events: none !important; }
+.light-reveal-host { visibility: hidden; }

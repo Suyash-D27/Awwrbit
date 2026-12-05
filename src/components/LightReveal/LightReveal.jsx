@@ -2,26 +2,46 @@ import { useEffect, useRef, useState } from 'react';
 import { createFluidSimulation } from './FluidSimulation';
 import { createCPUFluidSimulation } from './CPUFluidSimulation';
 import './LightReveal.css';
+import { useThemeMirror } from './useThemeMirror';
 
 const IDLE_MS = 950;
 const LEAVE_MS = 300;
 const IDLE_DELAY = 120;
+// Presentation resolution only. The solver's velocity/dye grids and all motion
+// settings stay unchanged; do not read back a full high-DPI screen for a CSS mask.
+const MASK_MAX_EDGE = 768;
 
-function RevealCanvas() {
+function RevealCanvas({ layerRef }) {
   const hostRef=useRef(null);
   useEffect(()=>{
     const makeCanvas=()=>{
       const element=document.createElement('canvas');element.className='light-reveal';element.setAttribute('aria-hidden','true');return element;
     };
     let canvas=makeCanvas();
-    let fluid=createFluidSimulation(canvas);
-    if(!fluid){canvas=makeCanvas();fluid=createCPUFluidSimulation(canvas);}
+    let fluid=createFluidSimulation(canvas,{maskOnly:true});
+    if(!fluid){canvas=makeCanvas();fluid=createCPUFluidSimulation(canvas,{maskOnly:true});}
     if(!fluid)return;
     hostRef.current.appendChild(canvas);
+    const layer=layerRef.current;
+    // Publish in the simulation frame: asynchronous canvas encoding is scheduled
+    // as idle work in browsers and can leave the visible mask hundreds of ms behind.
+    const resetMask=()=>{
+      layer.revealActive=false;
+      layer.style.maskImage='';
+    };
+    const updateMask=()=>{
+      layer.revealActive=true;
+      layer.syncRevealFrame?.();
+      layer.style.maskImage='linear-gradient(black, black), url('+canvas.toDataURL()+')';
+      layer.style.maskSize='100% 100%, '+innerWidth+'px '+innerHeight+'px';
+      layer.style.maskPosition='0 0, '+scrollX+'px '+scrollY+'px';
+    };
+    const scrollMask=()=>{layerRef.current.style.maskPosition='0 0, '+scrollX+'px '+scrollY+'px';};
+    window.addEventListener('scroll',scrollMask,{passive:true});
     let frame=0,lastFrame=0,lastMove=-Infinity,leftAt=null,resizeTimer;
     let pending=null,previous=null,disposed=false;
-    const resize=()=>{fluid.resize(innerWidth,innerHeight,Math.min(devicePixelRatio||1,2));pending=null;previous=null;};
-    const stop=()=>{cancelAnimationFrame(frame);frame=0;lastFrame=0;pending=null;previous=null;fluid.clear();};
+    const resize=()=>{resetMask();fluid.resize(innerWidth,innerHeight,Math.min(devicePixelRatio||1,2,MASK_MAX_EDGE/Math.max(innerWidth,innerHeight)));pending=null;previous=null;};
+    const stop=()=>{cancelAnimationFrame(frame);frame=0;lastFrame=0;pending=null;previous=null;fluid.clear();resetMask();};
     const draw=now=>{
       frame=0;
       if(disposed || document.hidden)return;
@@ -32,7 +52,7 @@ function RevealCanvas() {
       const source=document.querySelector('.site-shell > .site-background');
       if(source?.width && source?.height){
         fluid.step(Math.min(1/30,Math.max(1/240,(now-(lastFrame||now-16.67))/1000)),pending,source,fade);
-        pending=null;
+        pending=null;updateMask();
       }
       lastFrame=now;frame=requestAnimationFrame(draw);
     };
@@ -54,7 +74,7 @@ function RevealCanvas() {
       e.preventDefault();cancelAnimationFrame(frame);frame=0;
       canvas.removeEventListener('webglcontextlost',contextLost);fluid.destroy();
       const replacement=makeCanvas();canvas.replaceWith(replacement);canvas=replacement;
-      fluid=createCPUFluidSimulation(canvas);
+      fluid=createCPUFluidSimulation(canvas,{maskOnly:true});
       if(!fluid){disposed=true;return;}
       resize();lastMove=-Infinity;
     };
@@ -65,6 +85,7 @@ function RevealCanvas() {
     document.addEventListener('visibilitychange',visibility);canvas.addEventListener('webglcontextlost',contextLost);
     return ()=>{
       disposed=true;cancelAnimationFrame(frame);clearTimeout(resizeTimer);
+      resetMask();window.removeEventListener('scroll',scrollMask);
       window.removeEventListener('pointermove',move);document.documentElement.removeEventListener('pointerleave',leave);
       window.removeEventListener('blur',leave);window.removeEventListener('resize',onResize);
       document.removeEventListener('visibilitychange',visibility);
@@ -74,7 +95,9 @@ function RevealCanvas() {
   return <div className="light-reveal-host" aria-hidden="true" ref={hostRef} />;
 }
 
-export default function LightReveal({ theme }) {
+export default function LightReveal({ theme, children }) {
+  const layerRef=useRef(null);
+  const mirrorRef=useRef(null);
   const [allowed,setAllowed]=useState(false);
   useEffect(()=>{
     if(theme!=='light'){setAllowed(false);return;}
@@ -84,5 +107,11 @@ export default function LightReveal({ theme }) {
     update();hover.addEventListener('change',update);reduced.addEventListener('change',update);
     return ()=>{hover.removeEventListener('change',update);reduced.removeEventListener('change',update);};
   },[theme]);
-  return theme==='light' && allowed?<RevealCanvas />:null;
+  const enabled=theme==='light' && allowed;
+  useThemeMirror(layerRef,mirrorRef,enabled);
+  return <div className="theme-root">
+    <div ref={layerRef} className="theme-layer theme-layer--live" data-theme={theme}>{children}</div>
+    {enabled && <div ref={mirrorRef} className="theme-layer theme-layer--mirror" data-theme="dark" aria-hidden="true" inert={true} />}
+    {enabled && <RevealCanvas layerRef={layerRef} />}
+  </div>;
 }

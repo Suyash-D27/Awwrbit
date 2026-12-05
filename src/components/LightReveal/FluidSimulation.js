@@ -5,7 +5,7 @@ export const FLUID_SETTINGS = {
   curl: 8, pressureIterations: 20, velocityDamping: 2.0, dyeDissipation: 2.4,
 };
 
-export function createFluidSimulation(canvas) {
+export function createFluidSimulation(canvas, { maskOnly = false } = {}) {
   const gl = canvas.getContext('webgl2', { alpha:true, antialias:false, premultipliedAlpha:false, depth:false });
   if (!gl) return null;
   let program;
@@ -71,7 +71,7 @@ export function createFluidSimulation(canvas) {
           vec3 cosmic=texture(scene,vec2(uv.x,1.-uv.y)).rgb;
           float fold=clamp(length(vec2(r.x-l.x,t.x-b.x))*1.5,0.,1.);
           cosmic+=vec3(.025,.10,.24)*fold;
-          result=vec4(cosmic,mask);
+          result=vec4(${maskOnly ? "vec3(1.)" : "cosmic"},mask);
         }
       }`));
     gl.linkProgram(program);
@@ -130,7 +130,7 @@ export function createFluidSimulation(canvas) {
         gl.bindFramebuffer(gl.FRAMEBUFFER,pressure.read.framebuffer);gl.clear(gl.COLOR_BUFFER_BIT);
         for(let i=0;i<FLUID_SETTINGS.pressureIterations;i++){pass(4,pressure.write,pressure.read,divergence);pressure.swap();}
         pass(5,velocity.write,pressure.read,velocity.read);velocity.swap();pass(8,dye.write,dye.read,velocity.read);dye.swap();
-        bind(2,background);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+        if(!maskOnly){bind(2,background);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);}
         gl.uniform1f(u.fade,fade);pass(9,null,dye.read);
       },clear,destroy,
     };

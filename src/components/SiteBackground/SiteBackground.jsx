@@ -55,7 +55,6 @@ export default function SiteBackground() {
       const randomValue = random(7); const count = Math.round(width * height / 2400);
       stars = Array.from({ length: count }, () => { const depth = .12 + .88 * randomValue() ** 1.4; const tint = colors[Math.floor(randomValue() * colors.length)]; return { x: randomValue(), y: randomValue(), depth, radius: .45 + depth * 1.1, alpha: .22 + .6 * depth * randomValue() + .18, speed: .4 + 2.2 * randomValue(), phase: randomValue() * 6.28, color: `rgb(${tint[0]},${tint[1]},${tint[2]})` }; });
     };
-    const move = (event) => { targetX = (event.clientX / window.innerWidth) * 2 - 1; targetY = (event.clientY / window.innerHeight) * 2 - 1; };
     const draw = (time) => {
       mouseX += (targetX - mouseX) * .06; mouseY += (targetY - mouseY) * .06;
       context.setTransform(dpr, 0, 0, dpr, 0, 0); context.fillStyle = '#02050c'; context.fillRect(0, 0, width, height); context.drawImage(nebula, -mouseX * 7, -mouseY * 7, width + 14, height + 14);
@@ -63,8 +62,8 @@ export default function SiteBackground() {
       stars.forEach((star) => { const x = star.x * width - mouseX * 24 * star.depth; const y = star.y * height - mouseY * 24 * star.depth; const twinkle = .78 + .22 * Math.sin(seconds * star.speed + star.phase); context.globalAlpha = star.alpha * twinkle; context.fillStyle = star.color; context.beginPath(); context.arc(x, y, star.radius, 0, Math.PI * 2); context.fill(); });
       context.globalAlpha = 1; frame = requestAnimationFrame(draw);
     };
-    resize(); frame = requestAnimationFrame(draw); window.addEventListener('resize', resize); window.addEventListener('pointermove', move, { passive: true });
-    return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', resize); window.removeEventListener('pointermove', move); };
+    resize(); frame = requestAnimationFrame(draw); window.addEventListener('resize', resize);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', resize); };
   }, []);
 
   return <canvas ref={canvasRef} className="hero-background site-background" aria-hidden="true" />;

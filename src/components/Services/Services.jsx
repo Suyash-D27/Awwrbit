@@ -163,90 +163,12 @@ export default function Services({ introComplete = false }) {
   const scrollFrameRef = useRef(0);
   const stageRef = useRef(null);
   const illustrationRefs = useRef([]);
-  const hoverCanvasRef = useRef(null);
   const activeRef = useRef(0);
   const touchStartRef = useRef(null);
   const particleSets = useRef([]);
   const reducedMotionRef = useRef(false);
 
   useEffect(() => { activeRef.current = active; }, [active]);
-
-  // Keep this local interaction separate from the service-transition canvas.
-  useEffect(() => {
-    if (phase !== 'idle') return undefined;
-    const stage = stageRef.current;
-    const canvas = hoverCanvasRef.current;
-    const context = canvas.getContext('2d');
-    let frame = 0;
-    let last = 0;
-    let strength = 0;
-    let inside = false;
-    let x = 0;
-    let y = 0;
-    let cachedSize = stage.offsetWidth;
-    const render = (now) => {
-      const dt = Math.min(50, now - (last || now));
-      last = now;
-      strength += ((inside ? 1 : 0) - strength) * (1 - Math.exp(-dt / 100));
-      const size = cachedSize;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const pixels = Math.round(size * dpr);
-      if (canvas.width !== pixels || canvas.height !== pixels) {
-        canvas.width = pixels;
-        canvas.height = pixels;
-      }
-      context.setTransform(dpr, 0, 0, dpr, 0, 0);
-      context.clearRect(0, 0, size, size);
-      const radius = Math.min(48, size * .12);
-      const illustration = illustrationRefs.current[active];
-      const mask = 'radial-gradient(circle at ' + x + 'px ' + y + 'px, rgba(0,0,0,' + (1 - strength) + ') 0px, rgba(0,0,0,' + (1 - strength) + ') ' + radius * .55 + 'px, black ' + radius + 'px)';
-      illustration.style.maskImage = mask;
-      illustration.style.webkitMaskImage = mask;
-      const points = particleSets.current[active] || [];
-      points.forEach((point, index) => {
-        const dx = point.x - x;
-        const dy = point.y - y;
-        const distance = Math.hypot(dx, dy);
-        if (distance >= radius) return;
-        const influence = Math.min(1, (radius - distance) / (radius * .45)) * strength;
-        const angle = distance > .1 ? Math.atan2(dy, dx) : index * 2.399;
-        const drift = influence * (12 + (index % 13));
-        const noise = Math.sin(now / 240 + index * 1.7) * influence * 3;
-        context.globalAlpha = influence * .85;
-        context.fillStyle = point.color;
-        context.fillRect(point.x + Math.cos(angle) * drift + noise, point.y + Math.sin(angle) * drift - noise, 1.7, 1.7);
-      });
-      context.globalAlpha = 1;
-      if (inside || strength > .01) frame = requestAnimationFrame(render);
-      else {
-        illustration.style.maskImage = '';
-        illustration.style.webkitMaskImage = '';
-        context.clearRect(0, 0, size, size);
-        frame = 0;
-      }
-    };
-    const move = (event) => {
-      if (event.pointerType === 'touch' || reducedMotionRef.current) return;
-      const bounds = stage.getBoundingClientRect();
-      cachedSize = bounds.width;
-      x = event.clientX - bounds.left;
-      y = event.clientY - bounds.top;
-      inside = true;
-      if (!frame) { last = 0; frame = requestAnimationFrame(render); }
-    };
-    const leave = () => { inside = false; };
-    stage.addEventListener('pointermove', move);
-    stage.addEventListener('pointerleave', leave);
-    return () => {
-      cancelAnimationFrame(frame);
-      stage.removeEventListener('pointermove', move);
-      stage.removeEventListener('pointerleave', leave);
-      illustrationRefs.current.forEach((node) => {
-        if (node) { node.style.maskImage = ''; node.style.webkitMaskImage = ''; }
-      });
-      context.clearRect(0, 0, canvas.width, canvas.height);
-    };
-  }, [active, phase]);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -329,6 +251,15 @@ export default function Services({ introComplete = false }) {
     return unsub;
   }, [phase, active]);
 
+  useEffect(() => {
+    let currentPhase = particleEngine.getIllustrationPhase();
+    const unsubscribe = particleEngine.subscribeFrame(() => {
+      const nextPhase = particleEngine.getIllustrationPhase();
+      if (nextPhase !== currentPhase) { currentPhase = nextPhase; setPhase(nextPhase); }
+    });
+    return () => { unsubscribe(); particleEngine.cancelIllustrationTransition(); };
+  }, []);
+
   const scrollToService = useCallback((index) => {
     const section = sectionRef.current;
     if (!section) return;
@@ -367,10 +298,13 @@ export default function Services({ introComplete = false }) {
           services.length - 1
         );
         if (nextIndex === activeRef.current) return;
+        const previousIndex = activeRef.current;
+        const animate = !reducedMotionRef.current && particleEngine.transitionIllustrations(previousIndex, nextIndex);
+        if (!animate) particleEngine.cancelIllustrationTransition();
         activeRef.current = nextIndex;
         setActive(nextIndex);
         setCopyIndex(nextIndex);
-        setPhase('idle');
+        setPhase(animate ? 'scatter' : 'idle');
       });
     };
     updateActiveService();
@@ -399,8 +333,7 @@ export default function Services({ introComplete = false }) {
         </div>
       </div>
       <div ref={stageRef} className="services-stage" onTouchStart={(event) => { touchStartRef.current = event.touches[0].clientX; }} onTouchEnd={(event) => { const start = touchStartRef.current; touchStartRef.current = null; if (start == null) return; const delta = event.changedTouches[0].clientX - start; if (Math.abs(delta) > 40) goByScroll(delta < 0 ? 1 : -1); }}>
-        {services.map((service, index) => { const Illustration = service.Illustration; return <div key={service.id} ref={(node) => { illustrationRefs.current[index] = node; }} className={`services-illustration ${index === active ? 'services-illustration--active' : 'services-illustration--hidden'}`} aria-hidden={index !== active}><Illustration ink={ink} /></div>; })}
-        <canvas ref={hoverCanvasRef} className="services-hover-particles" aria-hidden="true" />
+        {services.map((service, index) => { const Illustration = service.Illustration; return <div key={service.id} ref={(node) => { illustrationRefs.current[index] = node; }} className={`services-illustration ${index === active ? 'services-illustration--active' : 'services-illustration--hidden'}`} aria-hidden={index !== active}><Illustration ink="currentColor" /></div>; })}
       </div>
     </div>
   </section>;

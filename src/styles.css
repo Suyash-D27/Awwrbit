@@ -5,8 +5,8 @@ body { background: #01020a; }
 .site-shell { position: relative; min-height: 100vh; overflow: clip; background: transparent; }
 .site-shell > .site-background { position: fixed !important; inset: 0; z-index: 0 !important; width: 100%; height: 100%; pointer-events: none; }
 .site-shell > .hero-scroller, .site-shell > .services-section { position: relative; z-index: 1; }
-[data-resolved-theme="light"] .site-shell { background: transparent; }
-[data-resolved-theme="light"] .site-shell > .site-background { visibility: hidden; }
+.theme-layer[data-theme="light"] .site-shell { background: transparent; }
+.theme-layer[data-theme="light"] .site-shell > .site-background { visibility: hidden; }
 .app { position: relative; min-height: 100vh; overflow: clip; transition: color .35s ease, background-color .35s ease; }
 .app--light { color: var(--ink); background: transparent; }
 .app__header { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: center; padding: 28px clamp(20px, 5vw, 80px); }
@@ -36,10 +36,10 @@ h1 { max-width: 760px; margin: 0; font-size: clamp(3.2rem, 9vw, 8rem); line-heig
 :root[data-resolved-theme="light"][data-palette="grey"] { --bg: #DEDCD7; }
 :root[data-resolved-theme="light"][data-palette="beige"] { --bg: #E5D8C5; }
 [data-resolved-theme="light"] body { background: var(--bg); color: var(--ink); }
-[data-resolved-theme="light"] .hero-scroller { color: var(--ink); }
-[data-resolved-theme="light"] .site-cursor-dot { background: var(--ink); }
-[data-resolved-theme="light"] .site-cursor-ring i { border-color: var(--muted); }
-[data-resolved-theme="light"] .app__intro { color: var(--muted); }
+.theme-layer[data-theme="light"] .hero-scroller { color: var(--ink); }
+.theme-layer[data-theme="light"] .site-cursor-dot { background: var(--ink); }
+.theme-layer[data-theme="light"] .site-cursor-ring i { border-color: var(--muted); }
+.theme-layer[data-theme="light"] .app__intro { color: var(--muted); }
 
 .site-header { position: fixed; top: 16px; right: 24px; left: 24px; z-index: 100; display: flex; align-items: center; justify-content: space-between; }
 .navbar-logo-slot { position: absolute; left: 50%; top: 0; width: 88px; height: 44px; transform: translateX(-50%); pointer-events: none; }

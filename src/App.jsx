@@ -33,9 +33,9 @@ export default function App() {
   }, []);
 
   return (
+    <LightReveal theme={theme}>
     <div className="site-shell">
       <SiteBackground />
-      <LightReveal theme={theme} />
       <SiteCursor />
       <canvas ref={particleCanvasRef} className="brand-particle-canvas" aria-hidden="true" />
       <header className="site-header">
@@ -66,5 +66,6 @@ export default function App() {
       <Team />
       <DebugOverlay />
     </div>
+    </LightReveal>
   );
 }

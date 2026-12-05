@@ -33,7 +33,10 @@ const DATA = {"spheres":[[-69.0,-217.0,12.0],[240.5,258.0,12.5]],"star":[[[369.0
 
 /* ================= RENDERER / SCENE ================= */
 const canvas = canvasRef.current;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+// Keep the displayed light image stable while the shared scene renders its dark copy.
+const renderCanvas = document.createElement('canvas');
+const presentation = canvas.getContext('2d');
+const renderer = new THREE.WebGLRenderer({ canvas: renderCanvas, antialias: true, alpha: true });
 renderer.setClearColor(0x000000, 0);
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -124,8 +127,7 @@ if (DATA.star.length) {
   scene.add(starGlow);
 }
 
-const applyLogoTheme = () => {
-  const isLight = document.documentElement.dataset.resolvedTheme === 'light';
+const applyLogoTheme = (isLight = document.documentElement.dataset.resolvedTheme === 'light') => {
   if (isLight) {
     mat.color.setHex(0x111111);
     mat.metalness = 1;
@@ -159,12 +161,19 @@ const applyLogoTheme = () => {
     starMat.roughness = 0.04;
     starMat.emissive.setHex(0xffffff);
   }
-  mat.needsUpdate = true;
-  letteringMat.needsUpdate = true;
-  starMat.needsUpdate = true;
 };
 applyLogoTheme();
-const logoThemeObserver = new MutationObserver(applyLogoTheme);
+// The second presentation shares this scene, camera and animation pose.
+canvas.renderThemeCopy = context => {
+  const intensity = starMat.emissiveIntensity;
+  applyLogoTheme(false);
+  starMat.emissiveIntensity = intensity;
+  renderer.render(scene, camera);
+  context.drawImage(renderCanvas, 0, 0);
+  applyLogoTheme();
+  starMat.emissiveIntensity = intensity;
+};
+const logoThemeObserver = new MutationObserver(() => applyLogoTheme());
 logoThemeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-resolved-theme'] });
 
 /* ================= ORBIT ================= */
@@ -265,6 +274,8 @@ let fitDistance = 10;
 function resize() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   renderer.setSize(w, h, false);
+  canvas.width = renderCanvas.width;
+  canvas.height = renderCanvas.height;
   camera.aspect = w / h; camera.updateProjectionMatrix();
   const tanH = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
   const distH = (size.y / 2) / tanH;
@@ -349,15 +360,6 @@ function resizeBg() {
 
 /* ---- mouse state (shared by background, camera, lights and cursor) ---- */
 const mouse = { x: 0, y: 0, nx: 0, ny: 0, sx: 0, sy: 0, px: -999, py: -999, inside: false };
-const onPointerMove = e => {
-  mouse.px = e.clientX; mouse.py = e.clientY;
-  mouse.nx = (e.clientX / innerWidth) * 2 - 1; mouse.ny = (e.clientY / innerHeight) * 2 - 1;
-  if (!mouse.inside) mouse.inside = true;
-};
-const onPointerLeave = () => { mouse.inside = false; mouse.nx = mouse.ny = 0; mouse.px = mouse.py = -999; };
-window.addEventListener('pointermove', onPointerMove, { passive: true });
-document.documentElement.addEventListener('pointerleave', onPointerLeave);
-
 function drawBackground(now, dt, p) {
   const k = REDUCED ? 0 : 1;
   bctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -472,6 +474,8 @@ function frame(now) {
   lightHintRef.current.style.opacity = Math.max(0, 0.85 - p * 10);
   drawBackground(now, dt, p);
   renderer.render(scene, camera);
+  presentation.globalCompositeOperation = 'copy';
+  presentation.drawImage(renderCanvas, 0, 0);
   animationFrame.current = requestAnimationFrame(frame);
 }
 animationFrame.current = requestAnimationFrame(frame);
@@ -484,8 +488,7 @@ animationFrame.current = requestAnimationFrame(frame);
       window.removeEventListener('resize', resizeBg);
       window.removeEventListener('resize', updateScrollerMetrics);
       window.removeEventListener('scroll', readScroll);
-      window.removeEventListener('pointermove', onPointerMove);
-      document.documentElement.removeEventListener('pointerleave', onPointerLeave);
+      delete canvas.renderThemeCopy;
       renderer.dispose();
       letteringMat.dispose();
       pmrem.dispose();

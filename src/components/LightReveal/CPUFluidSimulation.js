@@ -1,6 +1,6 @@
 // Low-resolution stable-fluids fallback. Uses the same pressure/advection model,
 // with fewer cells and iterations so unsupported GPUs still get moving fluid.
-export function createCPUFluidSimulation(canvas) {
+export function createCPUFluidSimulation(canvas, { maskOnly = false } = {}) {
   const ctx=canvas.getContext('2d');
   if(!ctx)return null;
   const mask=document.createElement('canvas'),m=mask.getContext('2d');
@@ -73,7 +73,7 @@ export function createCPUFluidSimulation(canvas) {
       }
       m.putImageData(pixels,0,0);ctx.clearRect(0,0,canvas.width,canvas.height);
       ctx.globalCompositeOperation='source-over';ctx.drawImage(mask,0,0,canvas.width,canvas.height);
-      ctx.globalCompositeOperation='source-in';ctx.drawImage(source,0,0,canvas.width,canvas.height);
+      if(!maskOnly){ctx.globalCompositeOperation='source-in';ctx.drawImage(source,0,0,canvas.width,canvas.height);}
       ctx.globalCompositeOperation='source-over';
     },clear,destroy(){clear();mask.width=mask.height=0;},
   };
