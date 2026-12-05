@@ -7,14 +7,18 @@ import SiteBackground from './components/SiteBackground/SiteBackground';
 import SiteCursor from './components/SiteCursor/SiteCursor';
 import LightReveal from './components/LightReveal/LightReveal';
 import DebugOverlay from './components/DebugOverlay/DebugOverlay';
+import NavbarLogo from './components/NavbarLogo/NavbarLogo';
 import { useTheme, toggleTheme } from './theme';
 import { particleEngine } from './particles/engine';
 
 export default function App() {
   const theme = useTheme();
+  const [navOpen, setNavOpen] = useState(false);
+  const [docked, setDocked] = useState(false);
   const [revealComplete, setRevealComplete] = useState(false);
   const [introComplete, setIntroComplete] = useState(false);
   const particleCanvasRef = useRef(null);
+  const navRef = useRef(null);
 
   useEffect(() => {
     const complete = () => setRevealComplete(true);
@@ -28,6 +32,32 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const root = document.documentElement;
+    const syncDocked = () => {
+      const isDocked = root.classList.contains('brand-logo-docked');
+      setDocked(isDocked);
+      if (!isDocked) {
+        setNavOpen(false);
+      }
+    };
+    syncDocked();
+    const observer = new MutationObserver(syncDocked);
+    observer.observe(root, { attributes: true, attributeFilter: ['class'] });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!navOpen) return undefined;
+    const handlePointerDown = (event) => {
+      if (navRef.current && !navRef.current.contains(event.target)) {
+        setNavOpen(false);
+      }
+    };
+    window.addEventListener('pointerdown', handlePointerDown);
+    return () => window.removeEventListener('pointerdown', handlePointerDown);
+  }, [navOpen]);
+
+  useEffect(() => {
     particleEngine.init(particleCanvasRef.current);
     return () => particleEngine.destroy();
   }, []);
@@ -39,9 +69,23 @@ export default function App() {
       <SiteCursor />
       <canvas ref={particleCanvasRef} className="brand-particle-canvas" aria-hidden="true" />
       <header className="site-header">
-        <div className="navbar-logo-slot" aria-label="Awwrbit logo">
-          <a href="#scroller" aria-label="Awwrbit home" tabIndex={revealComplete ? 0 : -1} />
-        </div>
+        <nav ref={navRef} className={`logo-nav ${navOpen ? 'logo-nav--open' : ''}`} aria-label="Main navigation"
+          onPointerEnter={event => { if (event.pointerType !== 'touch') setNavOpen(true); }}
+          onPointerLeave={() => setNavOpen(false)}
+          onFocus={() => setNavOpen(true)}
+          onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setNavOpen(false); }}
+          onKeyDown={event => { if (event.key === 'Escape') { setNavOpen(false); event.currentTarget.querySelector('button').focus(); } }}>
+          <div className="navbar-logo-slot">
+            <NavbarLogo active={docked} />
+            <button type="button" aria-label="Awwrbit navigation" aria-expanded={navOpen} aria-controls="logo-nav-links"
+              onClick={() => setNavOpen(open => !open)} />
+          </div>
+          <div className="logo-nav-links" id="logo-nav-links" inert={!navOpen}>
+            <a href="#scroller" onClick={() => setNavOpen(false)}>Home</a>
+            <a href="#services" onClick={() => setNavOpen(false)}>Services</a>
+            <a href="#team-scroll-track" onClick={() => setNavOpen(false)}>Team</a>
+          </div>
+        </nav>
         <button
           className="theme-toggle"
           type="button"

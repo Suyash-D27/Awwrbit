@@ -317,7 +317,7 @@ export default function Services({ introComplete = false }) {
     };
   }, []);
 
-  return <section ref={sectionRef} className={`services-section services-section--${phase} ${introComplete ? '' : 'services-section--paused'}`} aria-labelledby="services-heading" tabIndex="-1" onKeyDown={handleKeyDown}>
+  return <section id="services" ref={sectionRef} className={`services-section services-section--${phase} ${introComplete ? '' : 'services-section--paused'}`} aria-labelledby="services-heading" tabIndex="-1" onKeyDown={handleKeyDown}>
     <div className="services-sticky">
       <div className="services-copy">
         <h2 id="services-heading" className="services-heading reveal-text">What we do</h2>

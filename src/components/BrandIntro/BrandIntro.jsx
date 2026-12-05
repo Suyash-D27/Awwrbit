@@ -53,6 +53,7 @@ export default function BrandIntro({ revealComplete, onCompleteChange }) {
     const sticky = stickyRef.current;
     const rightTarget = rightTargetRef.current;
     const navSlot = document.querySelector('.navbar-logo-slot');
+    const logoNav = document.querySelector('.logo-nav');
     if (!sticky || !rightTarget || !navSlot) return;
 
     const vw = window.innerWidth;
@@ -60,6 +61,7 @@ export default function BrandIntro({ revealComplete, onCompleteChange }) {
     const stickyRect = sticky.getBoundingClientRect();
     const rightRect = rightTarget.getBoundingClientRect();
     const navRect = navSlot.getBoundingClientRect();
+    const isNavOpen = logoNav?.classList.contains('logo-nav--open');
 
     metricsRef.current = {
       vw,
@@ -67,7 +69,7 @@ export default function BrandIntro({ revealComplete, onCompleteChange }) {
       rightCenterX: (rightRect.left - stickyRect.left) + rightRect.width / 2,
       rightCenterY: (rightRect.top - stickyRect.top) + rightRect.height / 2,
       rightScale: Math.min(rightRect.width / vw, rightRect.height / vh),
-      navCenterX: navRect.left + navRect.width / 2,
+      navCenterX: isNavOpen ? vw / 2 : navRect.left + navRect.width / 2,
       navCenterY: navRect.top + navRect.height / 2,
       navScale: Math.max(0.05, Math.min(navRect.width / vw, navRect.height / vh)),
     };
@@ -122,11 +124,13 @@ export default function BrandIntro({ revealComplete, onCompleteChange }) {
     if (canvas) {
       if (!isRevealed) {
         canvas.style.transform = '';
+        document.documentElement.classList.remove('brand-logo-docked');
       } else {
         const m = metricsRef.current;
         const dockProgress = easeInOutCubic(
           rangeProgress(smoothed, BRAND_SCROLL_RANGES.dock[0], BRAND_SCROLL_RANGES.dock[1])
         );
+        document.documentElement.classList.toggle('brand-logo-docked', dockProgress >= 0.98 && revealEase >= 0.98);
         const targetCenterX = m.rightCenterX + (m.navCenterX - m.rightCenterX) * dockProgress;
         const targetCenterY = m.rightCenterY + (m.navCenterY - m.rightCenterY) * dockProgress;
         const targetTx = targetCenterX - m.vw / 2;
@@ -163,7 +167,7 @@ export default function BrandIntro({ revealComplete, onCompleteChange }) {
       refreshTargetMetrics();
       applyFrame(smoothed, smoothed, performance.now());
     } else {
-      document.documentElement.classList.remove('brand-story-active');
+      document.documentElement.classList.remove('brand-story-active', 'brand-logo-docked');
       revealStartRef.current = -Infinity;
       const { smoothed } = getProgress();
       applyFrame(smoothed, smoothed, performance.now());

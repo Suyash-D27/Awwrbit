@@ -65,7 +65,11 @@ function RevealCanvas({ layerRef }) {
       // Coalesce pointer events into one continuous impulse each frame.
       pending={x:e.clientX,y:e.clientY,px:start?.x??e.clientX,py:start?.y??e.clientY};
       previous={x:e.clientX,y:e.clientY};lastMove=now;leftAt=null;
-      if(!frame)frame=requestAnimationFrame(draw);
+      // Paint promptly even when a busy/throttled frame has not consumed the pointer.
+      // The fluid still uses the same bounded time step and coalesced stroke.
+      if (!lastFrame || now-lastFrame>32) {
+        cancelAnimationFrame(frame);draw(now);
+      } else if(!frame)frame=requestAnimationFrame(draw);
     };
     const leave=()=>{leftAt=performance.now();pending=null;};
     const visibility=()=>{stop();lastMove=-Infinity;};
