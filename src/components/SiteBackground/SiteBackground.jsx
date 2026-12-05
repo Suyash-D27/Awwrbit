@@ -56,14 +56,26 @@ export default function SiteBackground() {
       stars = Array.from({ length: count }, () => { const depth = .12 + .88 * randomValue() ** 1.4; const tint = colors[Math.floor(randomValue() * colors.length)]; return { x: randomValue(), y: randomValue(), depth, radius: .45 + depth * 1.1, alpha: .22 + .6 * depth * randomValue() + .18, speed: .4 + 2.2 * randomValue(), phase: randomValue() * 6.28, color: `rgb(${tint[0]},${tint[1]},${tint[2]})` }; });
     };
     const draw = (time) => {
-      mouseX += (targetX - mouseX) * .06; mouseY += (targetY - mouseY) * .06;
+      mouseX += (targetX - mouseX) * .045; mouseY += (targetY - mouseY) * .045;
       context.setTransform(dpr, 0, 0, dpr, 0, 0); context.fillStyle = '#02050c'; context.fillRect(0, 0, width, height); context.drawImage(nebula, -mouseX * 7, -mouseY * 7, width + 14, height + 14);
       const seconds = (time - start) / 1000;
       stars.forEach((star) => { const x = star.x * width - mouseX * 24 * star.depth; const y = star.y * height - mouseY * 24 * star.depth; const twinkle = .78 + .22 * Math.sin(seconds * star.speed + star.phase); context.globalAlpha = star.alpha * twinkle; context.fillStyle = star.color; context.beginPath(); context.arc(x, y, star.radius, 0, Math.PI * 2); context.fill(); });
       context.globalAlpha = 1; frame = requestAnimationFrame(draw);
     };
+    const move = (event) => {
+      targetX = Math.max(-1, Math.min(1, (event.clientX / window.innerWidth) * 2 - 1));
+      targetY = Math.max(-1, Math.min(1, (event.clientY / window.innerHeight) * 2 - 1));
+    };
+    const leave = () => { targetX = 0; targetY = 0; };
     resize(); frame = requestAnimationFrame(draw); window.addEventListener('resize', resize);
-    return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', resize); };
+    window.addEventListener('pointermove', move, { passive: true });
+    window.addEventListener('pointerleave', leave);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerleave', leave);
+    };
   }, []);
 
   return <canvas ref={canvasRef} className="hero-background site-background" aria-hidden="true" />;

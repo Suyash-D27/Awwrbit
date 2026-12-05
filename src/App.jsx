@@ -75,6 +75,8 @@ export default function App() {
           onFocus={() => setNavOpen(true)}
           onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setNavOpen(false); }}
           onKeyDown={event => { if (event.key === 'Escape') { setNavOpen(false); event.currentTarget.querySelector('button').focus(); } }}>
+          <span className="logo-nav__glass" aria-hidden="true" />
+          <span className="logo-nav__shine" aria-hidden="true" />
           <div className="navbar-logo-slot">
             <NavbarLogo active={docked} />
             <button type="button" aria-label="Awwrbit navigation" aria-expanded={navOpen} aria-controls="logo-nav-links"

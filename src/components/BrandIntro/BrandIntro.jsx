@@ -34,7 +34,9 @@ export default function BrandIntro({ revealComplete, onCompleteChange }) {
   const descriptionRef = useRef(null);
 
   const revealCompleteRef = useRef(revealComplete);
-  const revealStartRef = useRef(-Infinity);
+  const revealEaseRef = useRef(revealComplete ? 1 : 0);
+  const revealFrameRef = useRef(null);
+  const revealAnimationRef = useRef(0);
   const reducedMotionRef = useRef(
     typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   );
@@ -79,21 +81,25 @@ export default function BrandIntro({ revealComplete, onCompleteChange }) {
     const heading = headingRef.current;
     const description = descriptionRef.current;
     const canvas = document.querySelector('.hero-canvas');
-    const isRevealed = revealCompleteRef.current;
     const reduced = reducedMotionRef.current;
-
-    let revealEase = 0;
-    if (isRevealed) {
-      if (reduced || revealStartRef.current === -Infinity) {
-        revealEase = 1;
-      } else {
-        revealEase = easeInOutCubic(clamp01((now - revealStartRef.current) / REVEAL_MOVE_MS));
-      }
+    const targetReveal = revealCompleteRef.current ? 1 : 0;
+    if (reduced) {
+      revealEaseRef.current = targetReveal;
+    } else {
+      const previous = revealFrameRef.current ?? now;
+      const dt = Math.min(0.1, Math.max(0, now - previous) / 1000);
+      const blend = 1 - Math.exp(-dt / (REVEAL_MOVE_MS / 1000));
+      revealEaseRef.current += (targetReveal - revealEaseRef.current) * blend;
     }
+    revealFrameRef.current = now;
+    const revealEase = easeInOutCubic(clamp01(revealEaseRef.current));
+    const isRevealed = revealEaseRef.current > 0.001 || targetReveal === 1;
+    document.documentElement.classList.toggle('brand-story-active', isRevealed);
 
     if (heading && description) {
       if (!isRevealed) {
         heading.style.opacity = '0';
+        heading.style.clipPath = 'inset(0 0 100% 0)';
         description.style.opacity = '0';
       } else if (reduced) {
         const fadeOut = rangeProgress(smoothed, 0.7, 0.95);
@@ -102,6 +108,7 @@ export default function BrandIntro({ revealComplete, onCompleteChange }) {
         description.style.opacity = opacity.toFixed(4);
         heading.style.transform = 'translate3d(0px, 0px, 0)';
         description.style.transform = 'translate3d(0px, 0px, 0)';
+        heading.style.clipPath = 'none';
       } else {
         const dissolve = rangeProgress(
           smoothed,
@@ -109,15 +116,12 @@ export default function BrandIntro({ revealComplete, onCompleteChange }) {
           INTRO_PHASES.DISSOLVE_END
         );
         const opacity = revealEase * (1 - dissolve);
-        const hx = ((1 - revealEase) * -24).toFixed(2);
-        const hy = ((1 - revealEase) * 18).toFixed(2);
-        const dx = ((1 - revealEase) * -16).toFixed(2);
-        const dy = ((1 - revealEase) * 12).toFixed(2);
 
         heading.style.opacity = opacity.toFixed(4);
-        heading.style.transform = `translate3d(${hx}px, ${hy}px, 0)`;
+        heading.style.transform = 'translate3d(0px, 0px, 0)';
+        heading.style.clipPath = `inset(0 0 ${(100 - revealEase * 100).toFixed(2)}% 0)`;
         description.style.opacity = opacity.toFixed(4);
-        description.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+        description.style.transform = 'translate3d(0px, 0px, 0)';
       }
     }
 
@@ -154,6 +158,21 @@ export default function BrandIntro({ revealComplete, onCompleteChange }) {
     onFrame: applyFrame,
   });
 
+  const animateReveal = useCallback((target) => {
+    cancelAnimationFrame(revealAnimationRef.current);
+    const tick = (now) => {
+      const { smoothed } = getProgress();
+      applyFrame(smoothed, smoothed, now);
+      if (Math.abs(revealEaseRef.current - target) > 0.001) {
+        revealAnimationRef.current = requestAnimationFrame(tick);
+      } else {
+        revealEaseRef.current = target;
+        applyFrame(smoothed, smoothed, now);
+      }
+    };
+    revealAnimationRef.current = requestAnimationFrame(tick);
+  }, [applyFrame, getProgress]);
+
   useEffect(() => {
     onCompleteChange?.(isComplete);
   }, [isComplete, onCompleteChange]);
@@ -162,17 +181,13 @@ export default function BrandIntro({ revealComplete, onCompleteChange }) {
     revealCompleteRef.current = revealComplete;
     if (revealComplete) {
       document.documentElement.classList.add('brand-story-active');
-      const { smoothed } = getProgress();
-      revealStartRef.current = smoothed > 0.005 || reducedMotionRef.current ? -Infinity : performance.now();
       refreshTargetMetrics();
-      applyFrame(smoothed, smoothed, performance.now());
+      animateReveal(1);
     } else {
-      document.documentElement.classList.remove('brand-story-active', 'brand-logo-docked');
-      revealStartRef.current = -Infinity;
-      const { smoothed } = getProgress();
-      applyFrame(smoothed, smoothed, performance.now());
+      animateReveal(0);
     }
-  }, [revealComplete, getProgress, refreshTargetMetrics, applyFrame]);
+    return () => cancelAnimationFrame(revealAnimationRef.current);
+  }, [revealComplete, animateReveal, refreshTargetMetrics]);
 
   useEffect(() => {
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -191,6 +206,7 @@ export default function BrandIntro({ revealComplete, onCompleteChange }) {
     window.addEventListener('resize', refreshTargetMetrics);
 
     return () => {
+      cancelAnimationFrame(revealAnimationRef.current);
       media.removeEventListener('change', updateMotion);
       resizeObserver.disconnect();
       window.removeEventListener('resize', refreshTargetMetrics);

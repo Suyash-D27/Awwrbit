@@ -79,7 +79,7 @@ const STAR_PUSH_R    = 130;   // radius (px) around the cursor that disturbs sta
 const STAR_PUSH      = 16;    // how far stars are pushed away by the cursor
 const CAM_YAW        = 0.20;  // camera orbit left/right with the mouse (radians)
 const CAM_PITCH      = 0.11;  // camera orbit up/down with the mouse (radians)
-const MOUSE_EASE     = 0.07;  // 0..1, lower = floatier
+const MOUSE_EASE     = 0.045; // 0..1, lower = floatier
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const bg = bgRef.current, bctx = bg.getContext('2d');
@@ -146,6 +146,27 @@ function resizeBg() {
 
 /* ---- mouse state (shared by background, camera, lights and cursor) ---- */
 const mouse = { x: 0, y: 0, nx: 0, ny: 0, sx: 0, sy: 0, px: -999, py: -999, inside: false };
+function updateMouse(event) {
+  const rect = bg.getBoundingClientRect();
+  const x = event.clientX - rect.left;
+  const y = event.clientY - rect.top;
+  mouse.x = x;
+  mouse.y = y;
+  mouse.nx = Math.max(-1, Math.min(1, (x / rect.width) * 2 - 1));
+  mouse.ny = Math.max(-1, Math.min(1, (y / rect.height) * 2 - 1));
+  mouse.px = x;
+  mouse.py = y;
+  mouse.inside = true;
+}
+function resetMouse() {
+  mouse.nx = 0;
+  mouse.ny = 0;
+  mouse.px = -999;
+  mouse.py = -999;
+  mouse.inside = false;
+}
+window.addEventListener('pointermove', updateMouse, { passive: true });
+window.addEventListener('pointerleave', resetMouse);
 function drawBackground(now, dt, p) {
   const k = REDUCED ? 0 : 1;
   bctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -170,7 +191,7 @@ function drawBackground(now, dt, p) {
     }
     // ease towards the pushed position so stars glide back after the cursor leaves
     if (s.px === null) { s.px = x; s.py = y; }
-    s.px += (x - s.px) * Math.min(1, dt * 14); s.py += (y - s.py) * Math.min(1, dt * 14);
+    s.px += (x - s.px) * Math.min(1, dt * 9); s.py += (y - s.py) * Math.min(1, dt * 9);
     const tw = .78 + .22 * Math.sin(t * s.sp + s.ph);
     const a = Math.min(1, s.a * tw + near * .5), r = s.r * (1 + near * .6);
     bctx.fillStyle = s.col;
@@ -267,6 +288,8 @@ animationFrame.current = requestAnimationFrame(frame);
       window.removeEventListener('resize', resizeBg);
       window.removeEventListener('resize', updateScrollerMetrics);
       window.removeEventListener('scroll', readScroll);
+      window.removeEventListener('pointermove', updateMouse);
+      window.removeEventListener('pointerleave', resetMouse);
       delete canvas.renderThemeCopy;
       logoScene.dispose();
       renderer.dispose();

@@ -21,6 +21,7 @@ export const INTRO_PHASES = {
 const MAX_FALL_DELAY = 0.18;
 const MAX_MERGE_DELAY = 0.144;
 const SMOOTH_FACTOR = 0.12;
+const REVERSE_SMOOTH_FACTOR = 0.28;
 const SNAP_EPSILON = 0.0005;
 
 function clamp01(value) {
@@ -476,7 +477,8 @@ function tick(now) {
     smoothedProgress = rawProgress;
     progressInitialized = true;
   } else {
-    smoothedProgress += (rawProgress - smoothedProgress) * SMOOTH_FACTOR;
+    const smoothing = rawProgress < smoothedProgress ? REVERSE_SMOOTH_FACTOR : SMOOTH_FACTOR;
+    smoothedProgress += (rawProgress - smoothedProgress) * smoothing;
     if (Math.abs(rawProgress - smoothedProgress) < SNAP_EPSILON) {
       smoothedProgress = rawProgress;
     }

@@ -78,8 +78,8 @@ h1 { max-width: 760px; margin: 0; font-size: clamp(3.2rem, 9vw, 8rem); line-heig
   border: 1px solid rgba(255,255,255,.22);
   border-radius: 999px;
   color: #f4f6ff;
-  background: rgba(22,26,40,.62);
-  box-shadow: 0 8px 32px #0003, inset 0 1px 0 #ffffff20;
+  background: rgba(22,26,40,.34);
+  box-shadow: 0 8px 32px #0000001c, inset 0 1px 0 #ffffff18;
   backdrop-filter: blur(18px) saturate(150%);
   -webkit-backdrop-filter: blur(18px) saturate(150%);
   opacity: 0;
@@ -87,6 +87,43 @@ h1 { max-width: 760px; margin: 0; font-size: clamp(3.2rem, 9vw, 8rem); line-heig
   pointer-events: none;
   transition: width .28s cubic-bezier(.22, 1, .36, 1), left .28s cubic-bezier(.22, 1, .36, 1), opacity .2s ease;
 }
+.logo-nav::after {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 3px 3px .5px -3px rgba(255,255,255,.7),
+    inset -3px -3px .5px -3px rgba(0,0,0,.45),
+    inset 1px 1px 1px -.5px rgba(255,255,255,.55),
+    inset -1px -1px 1px -.5px rgba(0,0,0,.4),
+    inset 0 0 6px 6px rgba(255,255,255,.06),
+    0 0 12px rgba(255,255,255,.12);
+}
+.logo-nav__glass,
+.logo-nav__shine {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.logo-nav__glass {
+  background: linear-gradient(150deg, rgba(255,255,255,.09), rgba(255,255,255,.012) 42%, rgba(0,0,0,.07));
+  backdrop-filter: blur(18px) saturate(165%);
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+}
+.logo-nav__shine {
+  inset: 1px;
+  background: linear-gradient(110deg, transparent 20%, rgba(255,255,255,.16) 48%, transparent 72%);
+  opacity: 0;
+  mix-blend-mode: screen;
+  transition: opacity .25s ease;
+}
+.logo-nav:hover .logo-nav__shine { opacity: 0; }
+.logo-nav > :not(.logo-nav__glass):not(.logo-nav__shine) { position: relative; z-index: 1; }
 .brand-logo-docked .logo-nav { opacity: 1; visibility: visible; pointer-events: auto; }
 .logo-nav .navbar-logo-slot {
   position: relative;
@@ -148,7 +185,20 @@ h1 { max-width: 760px; margin: 0; font-size: clamp(3.2rem, 9vw, 8rem); line-heig
   opacity: 0;
   pointer-events: none;
 }
-.theme-layer[data-theme="light"] .logo-nav { color: #1e1b16; background: rgba(255,251,240,.68); border-color: #ffffffb3; box-shadow: 0 8px 32px #32271320, inset 0 1px 0 #ffffffcc; }
+.theme-layer[data-theme="dark"] .logo-nav {
+  background: transparent;
+  border-color: rgba(255,255,255,.3);
+  box-shadow: 0 8px 32px rgba(0,0,0,.08), inset 0 1px 0 rgba(255,255,255,.2);
+}
+.theme-layer[data-theme="dark"] .logo-nav__glass {
+  background: transparent;
+}
+.theme-layer[data-theme="dark"] .logo-nav__shine {
+  background: linear-gradient(110deg, transparent 18%, rgba(190,215,255,.24) 48%, transparent 76%);
+}
+.theme-layer[data-theme="light"] .logo-nav { color: #1e1b16; background: rgba(255,251,240,.28); border-color: #ffffff80; box-shadow: 0 8px 32px #32271314, inset 0 1px 0 #ffffff80; }
+.theme-layer[data-theme="light"] .logo-nav__glass { background: linear-gradient(150deg, rgba(255,255,255,.28), rgba(255,255,255,.045) 44%, rgba(185,170,145,.06)); }
+.theme-layer[data-theme="light"] .logo-nav__shine { background: linear-gradient(110deg, transparent 20%, rgba(255,255,255,.42) 48%, transparent 72%); mix-blend-mode: normal; }
 .theme-layer[data-theme="light"] .logo-nav-links { border-left-color: rgba(30,27,22,.14); }
 .theme-layer[data-theme="light"] .logo-nav-links a:hover { background: #1e1b1610; }
 @media (max-width: 520px) {

@@ -295,21 +295,21 @@ export function createAwwrbitLogo(renderer) {
 
   function applyLogoTheme(isLight = document.documentElement.dataset.resolvedTheme === 'light') {
     if (isLight) {
-      mat.color.setHex(0x111111);
+      mat.color.setHex(0x174a8b);
       mat.metalness = 1;
       mat.roughness = 0.23;
-      letteringMat.color.setHex(0x080808);
+      letteringMat.color.setHex(0x2d6fc2);
       letteringMat.metalness = 1;
       letteringMat.roughness = 0.16;
       letteringMat.clearcoat = 1;
       letteringMat.clearcoatRoughness = 0.12;
-      letteringMat.emissive.setHex(0x222222);
-      letteringMat.emissiveIntensity = 0.12;
+      letteringMat.emissive.setHex(0x0a1f4d);
+      letteringMat.emissiveIntensity = 0.2;
       letteringMat.envMapIntensity = 2.2;
-      starMat.color.setHex(0x080808);
+      starMat.color.setHex(0x8fc7ff);
       starMat.metalness = 1;
-      starMat.roughness = 0.12;
-      starMat.emissive.setHex(0x303030);
+      starMat.roughness = 0.08;
+      starMat.emissive.setHex(0x4d9cff);
     } else {
       mat.color.setHex(0xdcdee6);
       mat.metalness = 1;
